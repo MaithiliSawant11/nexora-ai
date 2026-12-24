@@ -1,0 +1,120 @@
+# Nexora AI
+An evidence workspace by Maithili Sawant · Release 1.2.0 · 24 December 2026
+
+## Try the three-minute demo
+
+1. Choose **What changed monthly revenue?**. It attaches a fictional CSV and a two-page PDF. Edit the question if desired, then select **Run analysis**.
+2. Check total revenue of 681,600 across 12 months, the September low of 29,000 and December high of 96,800. Select a bar to inspect its value. The document describes a stock shortage and a campaign during the same months. This is evidence of timing only.
+3. Open **Sources** for page references and **Activity** for the seven roles. Select **Download PDF**, then **Save your report (PDF)**. You can also open the PDF, share it on supported devices, or choose **View report text** to copy the findings. Ask a follow-up before starting another analysis to reuse the original attachments.
+4. Choose **New analysis** and **Compare documents** to see the change in carry-forward allowance from four days to seven. Ask about an unrelated topic to see the review state. Marking reviewed records your decision on this device.
+5. Try a UTF-8 CSV with Region and Sales columns. Ask “Average Sales by Region”. Use Settings to disable future history or clear saved reports.
+
+## Attachments and saving on phones
+
+- Tap **Attach files** and use the visible file picker. Add files one at a time or choose **Select multiple**. Each analysis accepts up to five files and 10 MB total. If the picker is blocked, use **Open in Chrome** on Android or **Copy app link** and sign in from your browser. You can also use **Paste data** for document text or spreadsheet rows.
+- To share directly from Android, visit the signed-in app in Chrome and choose **Add to Home screen → Install** if available. Open the installed app once. In Files, select a supported document and choose **Share → Nexora** where offered. Check the filenames before running analysis. Incoming shares use a single-use in-memory handoff that expires after 90 seconds or when the worker stops. If the files expire, share them again.
+- Select **Download PDF**. Choose **Save to Files** or **Share or save PDF** where available, or use **Save your report (PDF)**. The phone controls where the download goes. Embedded browsers can restrict these actions.
+- For a private copy on the hosted site, choose **Save online → Confirm save → Download saved PDF**. Reopen it later from **Reports → Saved online**. If a download is blocked, use the private link in a signed-in browser. Only the owner can access it. Deleting the online copy invalidates that link. Local downloads do not create online copies.
+
+## Choose a build
+
+| Edition | Processing | Included services |
+| --- | --- | --- |
+| Portable dist | Files processed in the browser | LangGraph JS, BM25 + word vectors, deterministic analysis, exact passages, optional installed browser model, local history, PDF |
+| Private hosted site | Same browser analysis with an optional server copy | Signed-in private report storage, optional per-request Groq drafting |
+| Local server or container | Same UI and browser tools, plus parsed data sent to FastAPI | Python LangGraph, pandas and NumPy cross-checks, scikit-learn regression, optional Groq and Ollama drafts |
+
+No inference account is needed. Without a compatible installed browser model or an enabled provider, the app uses excerpts and calculations. The local server adds Python analysis. The portable distribution omits the private deployment identity.
+
+### What changed in 1.1
+
+- The redesigned workspace uses a live sample preview drawn from the bundled monthly CSV. The phone menu supports Escape and focus return. A reduced motion preference suppresses animations.
+- For a single cycle of unique English months with revenue and positive integer order counts, the report compares the lowest and highest months with the previous calendar month where available. Explicit month names in the question narrow those comparisons. Changes in order count times average revenue per order and changes in revenue per order times average order count sum to the net change before rounding. These are accounting contributions. Timing alone cannot establish a cause. The sample includes a launch, a campaign without a control group and a shortage with unmeasured lost sales.
+- The sample uses INR before returns. September fell 49.91% from August. December rose 39.08% from November. The peak-to-trough difference is ₹67,800. The returns total excludes August. Previously saved snapshots stay unchanged. Rerun with the source files to generate the new analysis.
+- On the hosted edition, choose **Save online** and confirm to store a report, including filenames, findings, chart values and selected excerpts. Original uploads are excluded. Use **Reports → Saved online** to reopen or delete a copy. Clearing local history leaves online copies intact. Reattach original files to ask a follow-up after reopening.
+- The worker relies on a trusted hosting gateway to supply authenticated identity. Never expose it directly to arbitrary client-supplied identity headers. The DB binding uses the included Drizzle migrations. Limits are 100 reports per account and 384,000 bytes per saved payload. The optional hosted Groq route requires both server-side environment variables, explicit per-run consent and an active DB. It allows five requests per user per minute and checks citation indices and numeric support. Review all drafts.
+
+### Start on Windows, macOS or Linux
+
+The portable ZIP includes both builds. From its extracted directory, with Python 3.12 installed, run the following for browser mode.
+
+```sh
+python -m http.server 8080 --bind 127.0.0.1 --directory dist
+```
+
+Visit http://127.0.0.1:8080 in a recent browser. Use localhost or HTTPS for browser APIs. For the server edition, run the following instead.
+
+```sh
+python -m venv .venv
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+# macOS or Linux
+# source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+Open http://127.0.0.1:8000. If working from Git without the built folders, first run the build commands below. Docker Compose builds its own web folder.
+
+```sh
+docker compose up --build
+```
+
+### Model gateway
+
+For Docker Compose copy .env.example to .env and set the desired variables. For a standalone Python process, set the same environment variables in your shell before launching. The app never needs a key in the browser.
+
+- For Groq, supply GROQ_API_KEY and GROQ_MODEL with a model enabled for your account.
+- For Ollama, supply OLLAMA_URL and OLLAMA_MODEL with a reachable, trusted server and an installed chat model. An example URL on the same host is http://127.0.0.1:11434. In Docker use a trusted reachable host URL. The backend appends /v1/chat/completions.
+- Check /api/health for configured provider names. This checks configuration only. Allow provider use for an individual run via the opt-in checkbox. A checked box allows the request, selected passages and summary metrics to leave the backend. With both providers configured, Groq runs first. Fees or account limits may apply.
+- To use the server regression tool, attach a table with at least 30 complete, varying observations. Ask “regression: Revenue from Orders” using your actual column names. It fits the first 80% of complete records and tests on the remaining rows against a median baseline. Validate row order, data quality and leakage independently.
+
+### Build and test from source
+
+Use Node 24 and Python 3.12. The source includes npm's lockfile and pinned top-level Python requirements.
+
+```sh
+npm ci --ignore-scripts
+npm test
+node --import tsx tests/benchmark.ts
+npm run build
+npm run build:api
+python -m pip install -r requirements.txt
+python -m pytest -q
+```
+
+Use npm run dev for browser-mode development. The static build emits dist and the server build emits web. The private site checkout also supports npm run build:site, which generates dist/client and dist/server with its existing hosting manifest. For this target only, supply your own .openai/hosting.json with the shape `{"project_id":"YOUR_SITE_PROJECT_ID","d1":"DB","r2":null}` and configure the trusted identity gateway and database. The deployment identity is excluded from distributed source. Keep a separate copy of any standalone build before switching targets. The Dockerfile produces a single service, reads PORT and binds the UI and API to the same origin. Keep the private service behind access controls. Public multi-tenant hosting requires authentication, request quotas and deployment-specific privacy review. No production model endpoint or public repo is required to run this release.
+
+## Architecture and contracts
+
+```mermaid
+flowchart TD
+  A["Request and attachments"] --> B["Validate and extract"]
+  B --> C["Memory and routing"]
+  C -->|Documents| D["Hybrid retrieval"]
+  C -->|Tables| E["Data analysis"]
+  D -->|Mixed| E
+  D -->|Text only| F["Select sources"]
+  E --> F
+  F --> G["Verify counts, totals and excerpts"]
+  G --> H["Report and optional draft"]
+  H --> I["Review, local history and PDF"]
+```
+
+- src/read.ts reads PDF text layers through PDF.js. For DOCX and XLSX it extracts only selected XML entries, rejects DTDs and entities, and reads cached cell values without running macros or formulas. CSV uses Papa Parse.
+- src/engine.ts constructs a bounded LangGraph state machine. The seven roles are specialized functions. The supervisor routes according to the attached formats and mode. Document and table jobs are conditional. A prior question can supply up to 320 characters of context for follow-ups. No external search or autonomous action occurs.
+- src/retrieve.ts uses BM25, mean 50-dimensional GloVe vectors, rank fusion, phrase and keyword coverage and a small English synonym list. It gates candidates on matching terms or aliases except for broad overview questions. It selects up to five passages with source diversity. Word vectors load on demand. The evidence remains available if vector loading fails.
+- src/analysis.ts calculates on rows in file order, excluding missing values from averages. Numeric columns require 80% parsable nonmissing values. The chart samples long series and supports grouping by a named label. IQR fences are descriptive. Dates, currencies, percentages and identifiers need human interpretation.
+- api/main.py exposes GET /api/health and POST /api/analyze. Send JSON with query, optional prior, cloud boolean, quotes of shape {file, loc, text} and tables of shape {file, headers, rows}. Use string cells. Responses carry summary, provider, experiment, statistics, checks, warnings and per-node trace. See /docs for the schema. The endpoint checks dimensions and bounds concurrent analyses to three per process. The service has no history read endpoint and no persistent server-side user store.
+- api/gateway.py uses a provider allowlist, two attempts per provider, 7-second HTTP timeouts, bounded output, citation range and number checks. The browser falls back after 45 seconds. A draft always requires human review. These checks cannot prove that a source entails a claim.
+- src/pdf.ts renders a PDF on the device. Settings can disable future history. Saved history includes queries, numeric summaries, charts, excerpts and review decisions. Storage is per origin and browser profile. Do not use a shared profile for confidential files. Original uploads are not saved in history. Reloading requires reattaching originals to run new questions.
+
+## Limits and next release
+
+Up to five files totaling 10 MB, 100 pages per PDF, 2,500 combined document passages, and 10,000 rows, 80 columns or 200,000 cells per sheet, whichever comes first. The server accepts up to 16 MB of serialized JSON. Only the first XLSX sheet is read. Scans need OCR. Complex layouts, headers, embedded charts, non-English queries, unsupported fonts, mixed units and Excel date serials can affect output. Use trusted uploads. Automated review checks are narrow.
+
+In-flight work lives in memory. The hosted edition can persist individual reports across devices. It does not implement job recovery, PostgreSQL, ChromaDB, a transformer reranker or distributed jobs. It does not claim general free-form question answering with an unavailable model. The optional server has no built-in public account boundary. Keep it private.
+
+## Credits
+
+Icons by Lucide. Inter and Newsreader via Fontsource. DejaVu Sans for PDF generation, license included in public. Word vectors bundled via wink-embeddings-small-en-50d, derived from GloVe by Pennington, Socher and Manning. Third-party code and data remain under their respective licenses. Sample sales figures and policies are fictional. The PDF fixtures are included. Regenerating them with samples/make.py requires ReportLab.
