@@ -1,0 +1,17 @@
+node_modules/
+dist/
+web/
+*.sqlite*
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+*.log
+# Private deployment configuration and local artifacts
+.openai/
+.env.*
+!.env.example
+*.pem
+*.key
+*.zip
+qa-*/
