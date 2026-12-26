@@ -1,6 +1,19 @@
 # Nexora AI
 An evidence workspace by Maithili Sawant · Release 1.5.0 · 26 December 2026
 
+## Independent cloud deployment
+
+[Open Nexora AI](https://nexora-ai-studio-ten.vercel.app) · [API health](https://nexora-ai-studio-ten.vercel.app/api/health)
+
+The cloud edition uses React, TypeScript and Vite on Vercel. Vercel proxies the API to a Node service on Render. Guests can analyze files and download reports without an account while the free backend sleeps. The first sign-in after an idle period may take a minute. Supabase Auth verifies sessions and Postgres row-level security restricts each account to its own reports. The app never needs a service-role key. No accounts, keys or reports are imported from the previous host.
+
+1. Apply the migration in `supabase/migrations` to a fresh Supabase project. Set the Auth Site URL to the production origin and allow the exact redirect `/api/auth/callback` on that origin. Enable email confirmations and configure SMTP before inviting public users. Google is optional. Configure its credentials in Supabase and set `GOOGLE_LOGIN=true` only after testing the provider.
+2. With Node 24, run `npm ci --include=dev --ignore-scripts`, `npm test`, `npx tsc --noEmit`, then `npm run build:cloud`. Start Render with `npm run start:cloud` and health path `/api/health`. Set the server variables shown in `.env.example`. Use an exact HTTPS APP_ORIGIN without a trailing slash. One GROQ_API_KEY enables the shared model for authenticated users. Never give a secret a VITE_ prefix. For local development use `node --env-file=.env --import tsx worker/cloud.ts` and open http://localhost:3000.
+3. Update the external API destination in `vercel.json` if forking. Keep the Vercel domain and APP_ORIGIN in sync. Only the production origin accepts writes. Guest detection skips the backend only when both session cookies are absent. A session cookie alone never authorizes a report read.
+4. Verify login, logout, a second account, save, reload, PDF download, deletion and an AI follow-up. Limits are five AI requests per user and twenty across the single server per minute, reset on restart. Each account can save 100 reports. Original input files remain in the browser. A report can contain excerpts and filenames. Browser-local history is unsuitable for shared devices.
+
+The single-instance free service relies on provider quotas. Check deployment logs and monthly usage before sharing widely. The legacy hosted worker and optional FastAPI server below are separate deployment targets. Do not run the worker directly as a public Node API.
+
 ## Ask your own questions
 
 Upload your own documents, paste text or attach a spreadsheet. The examples are optional. With a table containing Team, Hours, Cost and Status, try “Median hours by team”, “Total cost where hours are above 4”, “How many tickets are open?” or “Correlation between hours and cost”. The local engine matches column names and values, supports one numeric threshold at a time and separates the requested answer from full-table summaries. Check its interpretation of ambiguous terms. It does not run arbitrary code or perform live web searches.

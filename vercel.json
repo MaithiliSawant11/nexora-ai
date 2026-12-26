@@ -1,0 +1,34 @@
+{
+  "framework": "vite",
+  "installCommand": "npm ci --include=dev --ignore-scripts",
+  "buildCommand": "npm run build:cloud",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    {
+      "source": "/api/:path*",
+      "headers": [{ "key": "Cache-Control", "value": "private, no-store" }]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/account",
+      "missing": [
+        { "type": "cookie", "key": "nx-auth" },
+        { "type": "cookie", "key": "nx-auth.0" }
+      ],
+      "destination": "/guest.json"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://nexora-ai-studio-api-ywx7.onrender.com/api/:path*"
+    }
+  ]
+}
