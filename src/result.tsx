@@ -1,4 +1,4 @@
-import { display, contribution, methodNote } from './brief'
+import { comparisonSource, display, contribution, methodNote } from './brief'
 import { ExportButton } from './export'
 import { useState } from 'react'
 import {
@@ -40,9 +40,19 @@ export function ActivityLog({
     </div>
   )
 }
+function ContributionLines({ text }: { text: string }) {
+  return (
+    <p className="contribution-lines">
+      {text.split(' · ').map((item, i) => (
+        <span key={i}>{item}</span>
+      ))}
+    </p>
+  )
+}
 function Overview({ data: t }: { data: Analysis }) {
   const b = t.brief
   if (!b) return null
+  const c = b.comparison
   return (
     <section className="overview">
       <h2 className="section-title">Executive summary</h2>
@@ -59,6 +69,51 @@ function Overview({ data: t }: { data: Analysis }) {
           </div>
         ))}
       </div>
+      {c && (
+        <section className="comparison">
+          <h3>
+            {c.period} vs {c.baseline}
+          </h3>
+          <p>{c.finding}</p>
+          <table
+            aria-label={
+              t.focus + ' comparison for ' + c.period + ' and ' + c.baseline
+            }
+          >
+            <thead>
+              <tr>
+                <th scope="col">Metric</th>
+                <th scope="col">{c.baseline}</th>
+                <th scope="col">{c.period}</th>
+                <th scope="col">Change</th>
+              </tr>
+            </thead>
+            <tbody>
+              {c.rows.map((row) => (
+                <tr key={row.label}>
+                  <th scope="row">{row.label}</th>
+                  <td>{row.before}</td>
+                  <td>{row.after}</td>
+                  <td>{row.difference}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <details>
+            <summary>Check the source records</summary>
+            <p>{comparisonSource(t.file, c)}</p>
+            {c.breakdown && (
+              <>
+                <ContributionLines text={c.breakdown} />
+                <small>{methodNote}</small>
+              </>
+            )}
+          </details>
+        </section>
+      )}
+      {c && b.drivers.length > 0 && (
+        <h3 className="monthly-context">Month-by-month context</h3>
+      )}
       {b.drivers.map((d) => (
         <div className="driver" key={d.period}>
           <div className="flex gap-2 items-center flex-wrap">
@@ -80,7 +135,7 @@ function Overview({ data: t }: { data: Analysis }) {
           {d.evidence && <p className="evidence">{d.evidence}</p>}
           <details>
             <summary>How the change breaks down</summary>
-            <p>{contribution(t, d)}</p>
+            <ContributionLines text={contribution(t, d)} />
             <small>{methodNote}</small>
           </details>
         </div>
@@ -241,10 +296,10 @@ export function Result({
           {r.tables.map((t) => (
             <section className="box" key={t.file}>
               <b>{t.file}</b>
-              <p>
-                {t.count} records · Calculated from the attached table in file
-                order.
-              </p>
+              <p>{t.count} records in the attached table.</p>
+              {t.brief?.comparison && (
+                <p>{comparisonSource(t.file, t.brief.comparison)}</p>
+              )}
             </section>
           ))}
           {!r.quotes.length && !r.tables.length && (

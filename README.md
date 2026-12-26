@@ -1,5 +1,5 @@
 # Nexora AI
-An evidence workspace by Maithili Sawant · Release 1.2.0 · 24 December 2026
+An evidence workspace by Maithili Sawant · Release 1.3.0 · 26 December 2026
 
 ## Try the three-minute demo
 
@@ -25,6 +25,13 @@ An evidence workspace by Maithili Sawant · Release 1.2.0 · 24 December 2026
 | Local server or container | Same UI and browser tools, plus parsed data sent to FastAPI | Python LangGraph, pandas and NumPy cross-checks, scikit-learn regression, optional Groq and Ollama drafts |
 
 No inference account is needed. Without a compatible installed browser model or an enabled provider, the app uses excerpts and calculations. The local server adds Python analysis. The portable distribution omits the private deployment identity.
+
+### Comparing months in 1.3
+
+- Run the business example to compare December directly with September. The difference of ₹67,800 equals 233.79% of September revenue. The table also shows the changes in orders and revenue per order. Open **Check the source records** to see which records supplied those values.
+- Try “Compare revenue from June to March” to choose the baseline and end month. “June vs March” uses March as the baseline. A plain pair of month names uses calendar order. With no month names the report compares the highest revenue against the lowest.
+- Use one year with one nonnegative sales or revenue value per English month name. Order details require positive whole counts at each endpoint. With a zero baseline only the absolute change is shown. The app counts nonblank records after the header. Calendar sorting does not change source identifiers.
+- Report history keeps old snapshots unchanged. Run the original files again to generate a new comparison. The PDF and text versions include the same calculation.
 
 ### What changed in 1.1
 

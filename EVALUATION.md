@@ -1,11 +1,11 @@
 # Nexora AI release checks
-24 December 2026 · Private browser edition and local server edition
+26 December 2026 · Private browser edition and local server edition
 
 ## Repeatable tests
 
 | Suite | Observed | Coverage |
 | --- | --- | --- |
-| npm test | 31 passed | Parsing limits, numeric edge cases, duplicates, grouping, text export, totals, cross-source period matching, graph paths, unrelated questions, task separation and unsupported operations, INR grouping, order decomposition, owner isolation, schema, consent, mobile file handling and PDF saving |
+| npm test | 37 passed | Parsing limits, numeric edge cases, duplicates, grouping, text export, totals, cross-source period matching, graph paths, unrelated questions, task separation and unsupported operations, INR grouping, order decomposition, owner isolation, schema, consent, mobile file handling and PDF saving |
 | python -m pytest -q | 13 passed | Request validation, typed numeric summaries, held-out regression, missing configuration, model opt-in, simulated rate limits, timeouts, bad citations and fallback |
 | npm run build | Passed | TypeScript and browser build |
 | npm run build:api | Passed | TypeScript and server UI |
@@ -49,12 +49,12 @@ A 390 × 844 Chrome iframe without permission for browser prompts, popups or dow
 
 A 390 × 844 Chrome preview exercised the single and multiple file inputs, analysis with CSV and PDF attachments, private preview storage and the saved PDF link. A separate browser form simulated the installed app's multipart share request. Both file names appeared as removable attachments. The built worker returned a PDF for a simulated signed-in owner. These checks exclude physical Android installation, native share-sheet behavior and live account data.
 
-## Remaining validation window
+## 1.3 report checks
 
-| Date in India | Focus |
-| --- | --- |
-| 24 December | Core workflows, browser edition, builds, synthetic tests, release package |
-| 25 December | Recommended checks on a physical Android device, confidential-data policy, representative non-sensitive files and a configured inference endpoint |
-| 26 December | Recommended regression pass, signed-in storage checks, Docker smoke test and release review |
+The six added tests exercise direct comparisons, reverse direction, calendar sorting, nonblank record references, equal values, invalid orders, missing periods, zero baselines, duplicate months, cross-year data and mixed currencies. The mixed workflow now verifies four checks, including the comparison against the original records.
 
-Only the measurements above are recorded as complete. A physical phone, real external LLM requests, an installed on-device model, remote GitHub Actions and a Docker engine were not exercised. Requests to model providers in the test suite are mocked. There is no scheduled background work implied by these dates.
+In Chrome the original CSV and PDF produced the September and December comparison. The 390 × 844, 1280 × 720 and 1440 × 900 report views fit their frames. The tested light and dark report states had no automated WCAG A or AA violations in axe. Both the device download and the preview database download completed. Extracted text matched across all three pages, including the two PDF citations. The preview uses an isolated database and simulated authenticated identity.
+
+## Validation limits
+
+The 1.2 GitHub Actions build passed, including Docker. Physical Android behavior, live account storage and external inference providers still need separate validation. Model calls in automated tests are simulated.

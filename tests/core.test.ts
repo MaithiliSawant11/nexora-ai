@@ -83,7 +83,8 @@ test('LangGraph mixed route plus checks', async () => {
   assert.equal(r.quotes.length, 2)
   assert.match(r.summary, /September/)
   assert.equal(r.tables[0].count, 12)
-  assert.equal(r.checks.length, 3)
+  assert.equal(r.checks.length, 4)
+  assert.ok(r.checks.some((x) => x.includes('records 9 and 12')))
 })
 test('out-of-context question returns review state', async () => {
   const r = await graph(

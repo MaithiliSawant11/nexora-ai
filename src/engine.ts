@@ -175,6 +175,7 @@ export async function run(
           const actions = [...new Set(results.flatMap((r) => r.actions))]
           warnings.push(...results.flatMap((r) => r.warnings))
           let review =
+            results.some((t) => !!t.comparisonIssue) ||
             (!!docs.length && !quotes.length) ||
             new Set(quotes.map((q) => q.file)).size <
               new Set(docs.map((d) => d.file)).size
@@ -243,6 +244,9 @@ export async function run(
                     ...(t.brief
                       ? [
                           t.brief.headline,
+                          ...(t.brief.comparison
+                            ? [t.brief.comparison.finding]
+                            : []),
                           ...t.brief.drivers.map((d) => d.sentence),
                         ]
                       : []),

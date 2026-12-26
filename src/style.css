@@ -641,7 +641,7 @@ input::placeholder {
 .log small,
 .plot > div:first-child span,
 .metrics b,
-.driver span,
+.driver > div > span,
 td:not(:first-child) {
   font-family: var(--mono);
 }
@@ -696,7 +696,7 @@ td:not(:first-child) {
   padding: 20px 0;
   border-bottom: 1px solid var(--border);
 }
-.driver span {
+.driver > div > span {
   font-weight: 600;
   color: var(--accent);
 }
@@ -1514,5 +1514,69 @@ body:has(dialog[open]) {
   }
   .controls:has(option:checked:not(:first-child)) .mode {
     order: 0;
+  }
+}
+.comparison {
+  padding: 16px 0 14px;
+  border-bottom: 1px solid var(--border);
+}
+.comparison h3,
+.monthly-context {
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
+.monthly-context {
+  margin-top: 24px;
+}
+.comparison table {
+  table-layout: fixed;
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin-top: 16px;
+}
+.comparison tbody th {
+  background: transparent;
+  font-weight: 500;
+}
+.comparison tbody td:last-child {
+  color: var(--accent);
+  font-weight: 600;
+}
+.comparison summary {
+  padding: 12px 0 4px;
+}
+.comparison details p {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 540px) {
+  .comparison th,
+  .comparison td {
+    font-size: 12px;
+    padding: 10px 2px;
+  }
+  .comparison table {
+    table-layout: auto;
+  }
+  .comparison th:first-child {
+    max-width: 75px;
+  }
+}
+
+.contribution-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 20px;
+  font-variant-numeric: tabular-nums;
+}
+.contribution-lines span {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 540px) {
+  .contribution-lines {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

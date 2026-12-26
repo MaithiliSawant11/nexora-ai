@@ -1,5 +1,26 @@
-import { contribution, methodNote, display } from './brief'
+import { comparisonSource, contribution, methodNote, display } from './brief'
 import type { Report } from './types'
+function comparisonLines(file: string, c: import('./brief').MonthComparison) {
+  return [
+    c.finding,
+    ...c.rows.map(
+      (x) =>
+        x.label +
+        ' · ' +
+        c.baseline +
+        ' ' +
+        x.before +
+        ' · ' +
+        c.period +
+        ' ' +
+        x.after +
+        ' · Change ' +
+        x.difference,
+    ),
+    comparisonSource(file, c),
+    ...(c.breakdown ? [c.breakdown] : []),
+  ]
+}
 export function reportText(r: Report) {
   return [
     'Nexora AI · Analysis report',
@@ -27,10 +48,15 @@ export function reportText(r: Report) {
                 t.brief.average +
                 ' · High–low gap ' +
                 t.brief.gap,
+              ...(t.brief.comparison
+                ? comparisonLines(t.file, t.brief.comparison)
+                : []),
               ...t.brief.drivers.flatMap((d) =>
                 [d.sentence, contribution(t, d), d.evidence].filter(Boolean),
               ),
-              methodNote,
+              ...(t.brief.comparison?.breakdown || t.brief.drivers.length
+                ? [methodNote]
+                : []),
             ]
           : []),
         t.count +

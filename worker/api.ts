@@ -28,7 +28,27 @@ const driver = z.object({
   sentence: str,
   evidence: str,
 })
+const comparison = z.object({
+  baseline: str.max(12),
+  period: str.max(12),
+  baselineRecord: n.int().min(1).max(12),
+  periodRecord: n.int().min(1).max(12),
+  finding: str.max(600),
+  breakdown: str.max(800).optional(),
+  rows: z
+    .array(
+      z.object({
+        label: str.max(80),
+        before: str.max(180),
+        after: str.max(180),
+        difference: str.max(180),
+      }),
+    )
+    .min(1)
+    .max(3),
+})
 const brief = z.object({
+  comparison: comparison.optional(),
   currency: str.optional(),
   headline: str,
   drivers: z.array(driver),
@@ -72,6 +92,7 @@ const report = z.object({
           axis: str,
           focus: str,
           brief: brief.optional(),
+          comparisonIssue: str.optional(),
           insights: list,
           actions: list,
           warnings: list,

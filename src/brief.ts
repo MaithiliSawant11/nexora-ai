@@ -36,7 +36,31 @@ export type Driver = {
   sentence: string
   evidence: string
 }
+export type MonthComparison = {
+  baseline: string
+  period: string
+  baselineRecord: number
+  periodRecord: number
+  finding: string
+  rows: { label: string; before: string; after: string; difference: string }[]
+  breakdown?: string
+}
+export function comparisonSource(file: string, c: MonthComparison) {
+  return (
+    file +
+    ' · ' +
+    c.baseline +
+    ' is record ' +
+    c.baselineRecord +
+    ' and ' +
+    c.period +
+    ' is record ' +
+    c.periodRecord +
+    '. Records count nonblank data rows after the header.'
+  )
+}
 export type Brief = {
+  comparison?: MonthComparison
   currency?: string
   headline: string
   drivers: Driver[]
@@ -129,7 +153,30 @@ export function businessBrief(
     o = headers.findIndex((h) =>
       /^(orders|order count|number of orders|total orders)$/i.test(h),
     )
-  if (m < 0 || o < 0 || j < 0 || rows.length < 2 || rows.length > 12) return
+  if (m < 0 || j < 0) return
+  const specific = [
+    ...new Set(
+      query
+        .replace(
+          /\bmay (?=i|we|have|be|affect|explain|cause|impact|change)\b/gi,
+          '',
+        )
+        .split(/[^a-z]+/i)
+        .map(month)
+        .filter((i) => i >= 0),
+    ),
+  ]
+  function unavailable(reason: string) {
+    t.comparisonIssue = reason
+    t.warnings.push(reason)
+  }
+  if (rows.length > 12 || rows.length < 2) {
+    if (specific.length === 2)
+      unavailable(
+        'A monthly comparison needs at least two months in one year, with one record per month.',
+      )
+    return
+  }
   const codes = rows.map((r) => month(r[m]))
   const amounts = rows.map((r) => numeric(r[j]))
   if (
@@ -137,13 +184,47 @@ export function businessBrief(
     new Set(codes).size !== codes.length ||
     amounts.some((v) => v === null || v < 0) ||
     rows.some((r) => r[j].includes('%'))
-  )
+  ) {
+    if (specific.length === 2)
+      unavailable(
+        'Check the month names, repeated periods and revenue values before comparing these months.',
+      )
     return
+  }
+  if (specific.some((x) => !codes.includes(x))) {
+    unavailable(
+      'Missing from ' +
+        table.file +
+        ' — ' +
+        specific
+          .filter((x) => !codes.includes(x))
+          .map((x) => months[x])
+          .join(', ') +
+        '. No comparison was made for the requested periods.',
+    )
+    return
+  }
+  const years = headers.findIndex((x) => /^year$/i.test(x))
+  if (years >= 0 && new Set(rows.map((r) => r[years])).size !== 1) {
+    unavailable(
+      'The records span different years. Filter to a single year before comparing monthly figures.',
+    )
+    return
+  }
   const values = amounts as number[]
   const high = values.indexOf(Math.max(...values)),
     low = values.indexOf(Math.min(...values))
-  if (high === low) return
   const raw = rows.map((r) => r[j]).join(' ')
+  if (
+    new Set(raw.match(/[₹$£€]/g)).size > 1 ||
+    (/\binr\b/i.test(t.focus) && /[$£€]/.test(raw))
+  ) {
+    unavailable(
+      'The revenue column mixes currencies. Convert to one currency before comparing periods.',
+    )
+    return
+  }
+  if (high === low && specific.length !== 2) return
   const inr =
     /₹|\binr\b/i.test(raw + ' ' + t.focus) ||
     quotes.some((q) => /\b(?:revenue|sales)\b[^.!?]{0,40}\bINR\b/i.test(q.text))
@@ -169,27 +250,107 @@ export function businessBrief(
     '.'
   const drivers: Driver[] = []
   const suggestions: string[] = []
-  const specific = query
-    .replace(
-      /\bmay (?=i|we|have|be|affect|explain|cause|impact|change)\b/gi,
-      '',
-    )
-    .split(/[^a-z]+/i)
-    .map(month)
-    .filter((i) => i >= 0)
   const chosen = specific.length
-    ? Array.from(
-        new Set(specific.map((i) => codes.indexOf(i)).filter((i) => i >= 0)),
-      )
+    ? specific.map((i) => codes.indexOf(i))
     : [low, high]
-  if (specific.some((x) => !codes.includes(x)))
-    t.warnings.push('One or more requested months are missing from the table.')
+  const orderCount = (index: number) => {
+    if (o < 0 || /[%₹$£€]/.test(rows[index][o])) return null
+    const n = numeric(rows[index][o])
+    return n !== null && Number.isSafeInteger(n) && n > 0 ? n : null
+  }
+  let comparison: MonthComparison | undefined
+  if (chosen.length === 2) {
+    let [a, b] = chosen
+    if (specific.length) {
+      // “A vs B” uses B as the baseline. “From A to B” follows the requested direction.
+      const against =
+        /\b(?:vs|versus|against|compared (?:with|to)|relative to)\b/i.test(
+          query,
+        )
+      if (against || (!/\bfrom\b/i.test(query) && codes[a] > codes[b]))
+        [a, b] = [b, a]
+    }
+    const baseline = months[codes[a]],
+      period = months[codes[b]]
+    const before = values[a],
+      after = values[b],
+      difference = after - before
+    const rate = before > 0 ? (difference / before) * 100 : undefined
+    const percent =
+      rate !== undefined && Number.isFinite(rate) && difference !== 0
+        ? ' (' + pct(rate) + ')'
+        : ''
+    const finding =
+      period +
+      ' ' +
+      t.focus.toLowerCase() +
+      (difference === 0
+        ? ' matched ' + baseline + ' at ' + fmt(after) + '.'
+        : ' was ' +
+          fmt(Math.abs(difference)) +
+          percent +
+          (difference > 0 ? ' higher' : ' lower') +
+          ' than in ' +
+          baseline +
+          '.') +
+      (before === 0
+        ? ' Percentage change is undefined from a zero baseline.'
+        : '')
+    const line = (
+      label: string,
+      x: number,
+      y: number,
+      print: (v: number) => string,
+    ) => ({
+      label,
+      before: print(x),
+      after: print(y),
+      difference: (y > x ? '+' : y < x ? '−' : '') + print(Math.abs(y - x)),
+    })
+    comparison = {
+      baseline,
+      period,
+      baselineRecord: a + 1,
+      periodRecord: b + 1,
+      finding,
+      rows: [line(t.focus, before, after, fmt)],
+    }
+    const n0 = orderCount(a),
+      n1 = orderCount(b)
+    if (n0 !== null && n1 !== null) {
+      comparison.rows.push(
+        line('Orders', n0, n1, format),
+        line('Per order', before / n0, after / n1, fmt),
+      )
+      const d = decompose(before, after, n0, n1)
+      if (d) comparison.breakdown = splitContribution(currency, d)
+    }
+    if (
+      month(rows[comparison.baselineRecord - 1][m]) !== month(baseline) ||
+      month(rows[comparison.periodRecord - 1][m]) !== month(period) ||
+      numeric(rows[comparison.baselineRecord - 1][j]) !== before ||
+      numeric(rows[comparison.periodRecord - 1][j]) !== after ||
+      Math.abs(before + difference - after) > 1e-8 * Math.max(1, before, after)
+    )
+      throw Error('Monthly comparison could not be reconciled with the source.')
+    t.checks.push(
+      'Matched both ' +
+        t.focus.toLowerCase() +
+        ' amounts to records ' +
+        (a + 1) +
+        ' and ' +
+        (b + 1) +
+        ' in ' +
+        table.file +
+        ' and checked the difference.',
+    )
+  }
   for (const i of chosen) {
     const period = months[codes[i]],
       prev = codes.indexOf(codes[i] - 1)
     if (prev < 0) continue
-    const n0 = numeric(rows[prev][o]),
-      n1 = numeric(rows[i][o])
+    const n0 = orderCount(prev),
+      n1 = orderCount(i)
     if (n0 === null || n1 === null) continue
     const d = decompose(values[prev], values[i], n0, n1)
     if (!d) continue
@@ -243,7 +404,20 @@ export function businessBrief(
               '.',
       )
   }
-  if (!drivers.length) return
+  if (!drivers.length && !comparison) return
+  if (!drivers.length && comparison && high !== low) {
+    suggestions.push(
+      'Compare ' +
+        comparison.baseline +
+        ' and ' +
+        comparison.period +
+        ' by sales channel and product to see where the difference arose.',
+    )
+  }
+  // Use calendar order for the chart. Record references still refer to the input.
+  const order = codes.map((_, i) => i).sort((a, b) => codes[a] - codes[b])
+  t.labels = order.map((i) => rows[i][m])
+  t.values = order.map((i) => values[i])
   for (const h of t.stats.filter((x) => x.missing)) {
     const where = rows
       .filter((r) =>
@@ -298,9 +472,10 @@ export function businessBrief(
         delta((values[last] / values[first] - 1) * 100) +
         '.',
     )
-  t.checks.push(
-    'Checked that the order-volume and revenue-per-order contributions add up to each revenue change.',
-  )
+  if (drivers.length || comparison?.breakdown)
+    t.checks.push(
+      'Checked that the order-volume and revenue-per-order contributions add up to each revenue change.',
+    )
   const volumeLed = drivers.every(
     (d) => Math.abs(d.volumeImpact) > Math.abs(d.basketImpact),
   )
@@ -312,8 +487,12 @@ export function businessBrief(
       ? ' In both months, changes in order volume accounted for more of the month-to-month movement than changes in revenue per order.'
       : ''
   t.brief = {
+    ...(comparison ? { comparison } : {}),
     currency,
-    headline: headline + conclusion,
+    headline:
+      (high === low
+        ? t.focus + ' stayed at ' + fmt(stat.max) + ' throughout the table.'
+        : headline) + conclusion,
     drivers,
     total: fmt(stat.total),
     average: fmt(stat.average),
@@ -322,8 +501,14 @@ export function businessBrief(
   return t.brief
 }
 export function contribution(t: Analysis, d: Driver) {
+  return splitContribution(t.brief?.currency, d)
+}
+function splitContribution(
+  currency: string | undefined,
+  d: Pick<Driver, 'volumeImpact' | 'basketImpact' | 'amount'>,
+) {
   const signed = (v: number) =>
-    (v < 0 ? '−' : v > 0 ? '+' : '') + money(Math.abs(v), t.brief?.currency)
+    (v < 0 ? '−' : v > 0 ? '+' : '') + money(Math.abs(v), currency)
   return (
     'Order volume ' +
     signed(d.volumeImpact) +

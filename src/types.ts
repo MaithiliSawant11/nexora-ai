@@ -11,6 +11,7 @@ export type Stat = {
   missing: number
 }
 export type Analysis = {
+  comparisonIssue?: string
   brief?: import('./brief').Brief
   file: string
   count: number

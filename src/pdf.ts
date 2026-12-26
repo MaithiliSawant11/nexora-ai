@@ -1,4 +1,4 @@
-import { contribution, methodNote, display } from './brief'
+import { comparisonSource, contribution, methodNote, display } from './brief'
 import { jsPDF } from 'jspdf'
 import type { Report } from './types'
 export function renderPDF(r: Report, font: string) {
@@ -92,14 +92,73 @@ export function renderPDF(r: Report, font: string) {
         })
         y += 67
       } else figures.forEach((f) => para(f.join(' ')))
+      const c = t.brief.comparison
+      if (c) {
+        fit(105 + 20 * c.rows.length)
+        para(c.finding, 11)
+        const cells = [
+          ['Metric', c.baseline, c.period, 'Change'],
+          ...c.rows.map((row) => [
+            row.label,
+            row.before,
+            row.after,
+            row.difference,
+          ]),
+        ]
+        if (
+          cells.every((row) =>
+            row.every(
+              (x, i) =>
+                p.setFontSize(9).getTextWidth(x) < (i === 0 ? 128 : 112),
+            ),
+          )
+        ) {
+          cells.forEach((row, i) => {
+            if (!i) p.setFillColor('#E7F0EA').rect(44, y - 11, 506, 18, 'F')
+            row.forEach((x, j) =>
+              p
+                .setFontSize(9)
+                .setTextColor(!i || j === 3 ? teal : ink)
+                .text(x, [51, 291, 414, 542][j], y + 1, {
+                  align: j ? 'right' : 'left',
+                }),
+            )
+            p.setDrawColor('#CFDCD5').line(44, y + 7, 550, y + 7)
+            y += 19
+          })
+          y += 5
+        } else
+          for (const row of c.rows)
+            para(
+              row.label +
+                ' · ' +
+                c.baseline +
+                ' ' +
+                row.before +
+                ' · ' +
+                c.period +
+                ' ' +
+                row.after +
+                ' · Change ' +
+                row.difference,
+              9,
+            )
+        para(comparisonSource(t.file, c), 9, slate)
+        if (c.breakdown) para(c.breakdown, 9, teal)
+        if (t.brief.drivers.length) {
+          fit(142)
+          para('Month-by-month context', 11, teal)
+        }
+      }
       for (const d of t.brief.drivers) {
         fit(114)
         para(d.sentence, 10)
         para(contribution(t, d), 9, teal)
         if (d.evidence) para(d.evidence, 9, slate)
       }
-      para(methodNote, 9, slate)
+      if (c?.breakdown || t.brief.drivers.length) para(methodNote, 9, slate)
       if (financial) {
+        if (c && y > 565) page()
         actions()
         if (y > 480) page()
       }
