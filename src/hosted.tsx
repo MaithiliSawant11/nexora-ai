@@ -1,3 +1,4 @@
+import { hosted, identity } from './account'
 import { BrowserLink } from './mobile'
 import { useState, useEffect } from 'react'
 import { Cloud, CloudUpload, Trash2, Download, Check } from 'lucide-react'
@@ -27,7 +28,7 @@ export function useHosting() {
     admin?: boolean
   }>({ storage: false, groq: false })
   useEffect(() => {
-    if (import.meta.env?.MODE === 'hosted' || import.meta.env?.DEV)
+    if (hosted && identity)
       request<typeof features>('status')
         .then(set)
         .catch(() => {})

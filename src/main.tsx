@@ -78,6 +78,8 @@ const when = (r: Report) =>
   })
 function App() {
   const hosting = useHosting()
+  const guest = hosted && !identity
+  const accountDialog = guest ? 'Sign in' : 'Account'
   const [savedCopy, saveCopy] = useState<Report>()
   const [shelf, changeShelf] = useState('History')
   const online = shelf === 'Online'
@@ -94,7 +96,9 @@ function App() {
     [narrow, collapse] = useState(false),
     [term, search] = useState(''),
     [dark, theme] = useState(pref('nx.dark') === 'yes'),
-    [keep, save] = useState(pref('nx.save' + scope) !== 'no'),
+    [keep, save] = useState(
+      () => (pref('nx.save' + scope) ?? (guest ? 'no' : 'yes')) === 'yes',
+    ),
     [drag, dragging] = useState(false),
     [cloud, allow] = useState(false),
     [loading, load] = useState(false)
@@ -241,6 +245,10 @@ function App() {
       return
     }
     if (!files.length && q.trim() && !general) {
+      if (guest) {
+        modal(accountDialog)
+        return
+      }
       fail(
         hosting.admin
           ? 'Open Settings → Workspace AI to connect Groq once, or attach a file to analyze locally.'
@@ -405,7 +413,18 @@ function App() {
           </label>
         )
       )}
-      {!api && !hosting.groq && !onDevice && (
+      {guest && !onDevice && (
+        <div className="ai-status">
+          <span>
+            Guest mode.{' '}
+            <button className="link" onClick={() => modal(accountDialog)}>
+              Sign in
+            </button>{' '}
+            for AI questions and online reports.
+          </span>
+        </div>
+      )}
+      {!guest && !api && !hosting.groq && !onDevice && (
         <div className="ai-status">
           <span>
             Local analysis ·{' '}
@@ -500,7 +519,11 @@ function App() {
               </button>
             ))
           ) : (
-            <p>Your recent analyses will appear here.</p>
+            <p>
+              {keep
+                ? 'Your recent analyses will appear here.'
+                : 'History is off. You can enable it in Settings.'}
+            </p>
           )}
         </div>
         <div className="bottom">
@@ -509,16 +532,16 @@ function App() {
             Settings
           </button>
           {hosted && (
-            <button onClick={() => modal('Account')}>
+            <button onClick={() => modal(accountDialog)}>
               <ShieldCheck />
-              Account &amp; sign out
+              {guest ? 'Sign in with ChatGPT' : 'Account & sign out'}
             </button>
           )}
           <div className="profile">
             <div>NX</div>
             <section>
-              <b>My workspace</b>
-              <small>Personal</small>
+              <b>{guest ? 'Guest workspace' : 'My workspace'}</b>
+              <small>{guest ? 'This browser' : 'Personal'}</small>
             </section>
           </div>
         </div>
@@ -557,6 +580,14 @@ function App() {
             >
               {dark ? <Sun /> : <Moon />}
             </button>
+            {guest && (
+              <button
+                className="entry-signin"
+                onClick={() => modal(accountDialog)}
+              >
+                Sign in
+              </button>
+            )}
           </div>
         </header>
         <div className={'content ' + (home ? 'home' : '')}>
@@ -585,7 +616,7 @@ function App() {
                 <p>
                   {general
                     ? 'Ask a general question or use your own files for a report with sources.'
-                    : 'Explore your own documents and spreadsheets. Get answers, check the evidence and save a report.'}
+                    : 'Check your documents and spreadsheets, then save a PDF report.'}
                 </p>
               </div>
               {composer}
@@ -818,12 +849,33 @@ function App() {
             <X />
           </button>
         </div>
-        {dialog === 'Account' ? (
+        {dialog === 'Sign in' ? (
+          <section className="account-info">
+            <p>
+              Ask questions with Groq and save reports to your account. Nexora
+              provides the AI connection.
+            </p>
+            <p>
+              Guest reports stay in this browser. Save any open work before
+              signing in. You’ll need to reattach your files.
+            </p>
+            <a
+              className="primary"
+              href="/signin-with-chatgpt?return_to=%2F"
+              target="_top"
+            >
+              Sign in with ChatGPT
+            </a>
+            <button className="link block mt-3" onClick={() => modal('')}>
+              Continue as guest
+            </button>
+          </section>
+        ) : dialog === 'Account' ? (
           <section className="account-info">
             <b>{email || 'Private workspace'}</b>
             <p>
-              Sign out of Nexora to return to sign-in. Choose another authorized
-              account there. Unsaved files will close.
+              Signing out returns you to guest mode. You can then sign in with
+              another account. Unsaved files will close.
             </p>
             <a
               className="primary"
@@ -837,8 +889,8 @@ function App() {
         ) : dialog === 'Settings' ? (
           <>
             {hosted && (
-              <button className="attach" onClick={() => modal('Account')}>
-                Account &amp; sign out
+              <button className="attach" onClick={() => modal(accountDialog)}>
+                {guest ? 'Sign in with ChatGPT' : 'Account & sign out'}
               </button>
             )}
             {hosting.admin && (
@@ -867,6 +919,8 @@ function App() {
               Save future reports on this device
             </label>
             <p>
+              {guest &&
+                'Guests using this browser profile can see any guest history and saved PDFs. '}
               History keeps up to 30 reports, including source excerpts.
               Original files stay in memory for follow-ups until you start over
               or reload.
@@ -913,26 +967,28 @@ function App() {
             </p>
             <b>Inspect the report</b>
             <p>
-              Open Sources to check quotes, Activity to see each step, and Save
-              in Nexora to keep a PDF under Reports → Saved PDFs. Other save
-              options depend on your browser. If your phone blocks the picker,
-              choose Paste data. Scans require OCR. The first Excel sheet is
-              used.
+              Open Sources to check quotes, Activity to see each step, and{' '}
+              {guest ? 'Save here' : 'Save in Nexora'} to keep a PDF under
+              Reports → Saved PDFs. Other save options depend on your browser.
+              If your phone blocks the picker, choose Paste data. Scans require
+              OCR. The first Excel sheet is used.
             </p>
           </>
         )}
         <div className="info">
           <ShieldCheck />
           <span>
-            {api
-              ? 'The server receives parsed tables and selected excerpts. External model drafts require opt-in.'
-              : 'The browser analyzes your files locally. ' +
-                (hosting.storage
-                  ? 'Save online stores a copy of the report with excerpts. Manage these copies under Reports. '
-                  : '') +
-                (hosting.groq
-                  ? 'Ask AI sends text questions to Groq. File sharing is optional for each run.'
-                  : 'No cloud language model is connected.')}
+            {guest
+              ? 'Files are analyzed in your browser. Guest PDFs saved here are visible to other guests using this browser profile.'
+              : api
+                ? 'The server receives parsed tables and selected excerpts. External model drafts require opt-in.'
+                : 'The browser analyzes your files locally. ' +
+                  (hosting.storage
+                    ? 'Save online stores a copy of the report with excerpts. Manage these copies under Reports. '
+                    : '') +
+                  (hosting.groq
+                    ? 'Ask AI sends text questions to Groq. File sharing is optional for each run.'
+                    : 'No cloud language model is connected.')}
           </span>
         </div>
       </dialog>
@@ -947,7 +1003,7 @@ identify()
         if (e.persisted) location.reload()
       })
       window.addEventListener('storage', (e) => {
-        if (e.key === 'nx.logout')
+        if (identity && e.key === 'nx.logout')
           root.render(
             <a className="primary" href="/" target="_top">
               Sign in again
@@ -957,7 +1013,7 @@ identify()
       window.addEventListener('focus', () => {
         session()
           .then((a) => {
-            if (a.id !== identity) location.reload()
+            if (a.id !== identity && identity) location.reload()
           })
           .catch(() => {})
       })
@@ -966,8 +1022,14 @@ identify()
   })
   .catch(() =>
     root.render(
-      <main className="account-info">
+      <main className="account-info p-6">
         <h1>Nexora AI</h1>
+        <p>
+          We couldn’t check your session.{' '}
+          <a className="link" href="/">
+            Try again
+          </a>
+        </p>
         <a
           className="primary"
           href="/signin-with-chatgpt?return_to=%2F"

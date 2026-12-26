@@ -278,7 +278,10 @@ export async function handle(
     path = url.pathname,
     verb = request.method
   const owner = request.headers.get('oai-authenticated-user-id')
-  if (!owner) return reject('Sign in to use private reports.', 401)
+  // Anonymous visitors can discover guest mode, but cannot use any cloud service.
+  if (!owner && verb === 'GET' && path === '/api/account')
+    return json({ id: null })
+  if (!owner) return reject('Sign in to use this workspace service.', 401)
   // A native form navigation receives an attachment directly, with no storage write or blob URL.
   if (verb === 'POST' && path === '/api/export') {
     if (request.headers.get('origin') !== url.origin)

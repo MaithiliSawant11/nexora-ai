@@ -312,3 +312,41 @@ test('English prompt retries unexpected Hindi once', async () => {
   assert.equal(calls, 2)
   assert.equal(res.status, 200)
 })
+test('the public entry returns only a guest marker and anonymous cloud access is denied', async () => {
+  const e = env()
+  const entry = await handle(new Request('https://app.test/api/account'), e)
+  assert.equal(entry.status, 200)
+  assert.match(entry.headers.get('cache-control')!, /no-store/)
+  assert.deepEqual(await entry.json(), { id: null })
+  const paths = [
+    ['reports', 'GET'],
+    ['status', 'GET'],
+    ['draft', 'POST'],
+    ['export', 'POST'],
+    ['reports/99/pdf', 'GET'],
+    ['connection', 'PUT'],
+    ['connection', 'DELETE'],
+  ]
+  for (const [path, method] of paths) {
+    const response = await handle(
+      new Request('https://app.test/api/' + path, { method }),
+      e,
+      async () => {
+        throw Error('Unexpected provider call')
+      },
+    )
+    assert.equal(response.status, 401, path)
+  }
+})
+test('account responses are private, distinguish the owner and contain no secrets', async () => {
+  const e = env()
+  for (const user of ['guest', 'owner']) {
+    const response = await handle(req('account', user), e)
+    assert.deepEqual(await response.json(), {
+      id: user,
+      email: user + '@example.com',
+      legacyOwner: user === 'owner',
+    })
+    assert.match(response.headers.get('cache-control')!, /no-store/)
+  }
+})

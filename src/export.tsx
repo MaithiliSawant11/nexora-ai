@@ -1,3 +1,4 @@
+import { hosted, identity } from './account'
 import { retainPDF, shareable } from './pdfShelf'
 import { BrowserLink } from './mobile'
 import { phoneLayout, localSavePicker, saveLocal } from './device'
@@ -19,6 +20,7 @@ import {
 import type { Report } from './types'
 import { reportText } from './reportText'
 
+const keepLabel = () => (hosted && !identity ? 'Save here' : 'Save in Nexora')
 function WorkspaceDownload({ report }: { report: Report }) {
   return (
     <form
@@ -109,7 +111,9 @@ export function ExportButton({
         )
       else {
         note(
-          'This browser blocked the save. Try Save in Nexora or another PDF option.',
+          'This browser blocked the save. Try ' +
+            keepLabel() +
+            ' or another PDF option.',
         )
         setOpen(true)
       }
@@ -149,7 +153,9 @@ export function ExportButton({
                   download={pdf.file.name}
                   onClick={() =>
                     note(
-                      'Check Downloads. If nothing appears, choose Save in Nexora to keep a PDF here.',
+                      'Check Downloads. If nothing appears, choose ' +
+                        keepLabel() +
+                        ' to keep a PDF here.',
                     )
                   }
                 >
@@ -163,7 +169,7 @@ export function ExportButton({
                 onClick={() => deliver('keep')}
               >
                 <Bookmark />
-                Save in Nexora
+                {keepLabel()}
               </button>
             </>
           ) : output === null ? (
@@ -390,7 +396,7 @@ function ExportDialog({
               }}
             >
               <Bookmark />
-              Save in Nexora
+              {keepLabel()}
             </button>
             {storage && (onPhone || tried || window.top !== window) && (
               <div className="file-alternative">

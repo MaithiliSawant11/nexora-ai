@@ -1720,3 +1720,39 @@ body:has(dialog[open]) {
 .answer-copy p {
   max-width: 70ch;
 }
+.entry-signin {
+  padding: 0 15px;
+  min-height: 40px;
+  border: 1px solid var(--edge);
+  color: var(--accent);
+  white-space: nowrap;
+  background: var(--surface);
+}
+.entry-signin:hover {
+  background: var(--soft);
+}
+@media (max-width: 820px) {
+  .entry-signin {
+    margin-left: 6px;
+    padding: 0 10px;
+  }
+  header b {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (min-width: 821px) and (max-height: 760px) {
+  .home {
+    padding-block: 24px 16px;
+  }
+  .home .examples {
+    margin-top: 20px;
+  }
+  .home .ai-status {
+    margin-top: 2px;
+  }
+  .home .support {
+    margin-top: 3px;
+  }
+}

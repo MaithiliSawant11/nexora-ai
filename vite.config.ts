@@ -29,7 +29,7 @@ export default defineConfig({
           for (const key of ['content-type', 'x-nexora', 'origin'])
             if (typeof req.headers[key] === 'string')
               headers.set(key, req.headers[key])
-          headers.set('oai-authenticated-user-id', 'preview-only')
+          // The public preview uses the same anonymous entry path as a new visitor.
           const out = await handle(
             new Request('http://' + req.headers.host + req.url, {
               method: req.method,

@@ -9,6 +9,7 @@ export async function session() {
   const response = await fetch('/api/account', { cache: 'no-store' })
   if (!response.ok) throw Error()
   const account = await response.json()
+  if (account?.id === null) return { id: '', legacyOwner: false, email: '' }
   if (!account.id || typeof account.id !== 'string') throw Error()
   return account as { id: string; email: string; legacyOwner: boolean }
 }
@@ -16,6 +17,10 @@ export async function identify() {
   if (!hosted) return
   const account = await session()
   identity = account.id
-  scope = account.legacyOwner ? '' : '.user-' + account.id
+  scope = !identity
+    ? '.guest'
+    : account.legacyOwner
+      ? ''
+      : '.user-' + account.id
   email = account.email
 }

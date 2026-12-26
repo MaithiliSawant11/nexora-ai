@@ -1,5 +1,5 @@
 # Nexora AI
-An evidence workspace by Maithili Sawant · Release 1.4.1 · 26 December 2026
+An evidence workspace by Maithili Sawant · Release 1.5.0 · 26 December 2026
 
 ## Ask your own questions
 
@@ -7,7 +7,7 @@ Upload your own documents, paste text or attach a spreadsheet. The examples are 
 
 Separate spreadsheet questions with new lines. The app evaluates up to twelve requests independently and explains unsupported operations. English is the default response language. Specify another language in your request to change it.
 
-Use **Account & sign out** in the sidebar to return to the hosted sign-in screen. A different account must have site access. Browser history and saved PDFs use separate storage names per account, with the original private owner retaining the existing local data. These browser copies can be accessed by anyone with control of the browser profile. Use separate profiles on shared devices.
+The public hosted site opens in guest mode. Anyone can analyze local files and download PDFs. History starts off for guests. Explicitly saved guest data can be read by other guests in this browser profile. Use **Sign in** for Groq and private online reports. Guest files and history do not transfer into an account. **Account & sign out** returns to guest mode, where another user can sign in. Browser history and saved PDFs use separate storage names per account, with the original private owner retaining the existing local data. These browser copies can be accessed by anyone with control of the browser profile. Use separate profiles on shared devices.
 
 ### One shared AI connection for the hosted edition
 
@@ -37,7 +37,7 @@ Use **Account & sign out** in the sidebar to return to the hosted sign-in screen
 | Edition | Processing | Included services |
 | --- | --- | --- |
 | Portable dist | Files processed in the browser | LangGraph JS, BM25 + word vectors, deterministic analysis, exact passages, optional installed browser model, local history, PDF |
-| Private hosted site | Same browser analysis with an optional server copy | Signed-in private report storage, optional shared Groq connection for questions and drafts |
+| Public hosted site | Same browser analysis with an optional server copy | Signed-in private report storage, optional shared Groq connection for questions and drafts |
 | Local server or container | Same UI and browser tools, plus parsed data sent to FastAPI | Python LangGraph, pandas and NumPy cross-checks, scikit-learn regression, optional Groq and Ollama drafts |
 
 Local file analysis needs no provider account. Without a compatible installed browser model or an enabled provider, the app uses excerpts and calculations. The local server adds Python analysis. The portable distribution omits the private deployment identity.
@@ -106,7 +106,7 @@ python -m pip install -r requirements.txt
 python -m pytest -q
 ```
 
-Use npm run dev for browser-mode development. The static build emits dist and the server build emits web. The private site checkout also supports npm run build:site, which generates dist/client and dist/server with its existing hosting manifest. For this target only, supply your own .openai/hosting.json with the shape `{"project_id":"YOUR_SITE_PROJECT_ID","d1":"DB","r2":null}` and configure the trusted identity gateway and database. The deployment identity is excluded from distributed source. Keep a separate copy of any standalone build before switching targets. The Dockerfile produces a single service, reads PORT and binds the UI and API to the same origin. Keep the private service behind access controls. Public multi-tenant hosting requires authentication, request quotas and deployment-specific privacy review. No production model endpoint or public repo is required to run this release.
+Use npm run dev for browser-mode development. The static build emits dist and the server build emits web. The hosted site checkout also supports npm run build:site, which generates dist/client and dist/server with its existing hosting manifest. For this target only, supply your own .openai/hosting.json with the shape `{"project_id":"YOUR_SITE_PROJECT_ID","d1":"DB","r2":null}` and configure the trusted identity gateway and database. The deployment identity is excluded from distributed source. Keep a separate copy of any standalone build before switching targets. The Dockerfile produces a single service, reads PORT and binds the UI and API to the same origin. Keep the private service behind access controls. Public multi-tenant hosting requires authentication, request quotas and deployment-specific privacy review. No production model endpoint or public repo is required to run this release.
 
 ## Architecture and contracts
 
