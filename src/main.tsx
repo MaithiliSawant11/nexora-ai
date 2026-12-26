@@ -1,5 +1,6 @@
+import { PDFShelf } from './pdfShelf'
 import { deviceFiles, claimShare, startShareTarget } from './device'
-import { CloudList, useHosting } from './hosted'
+import { CloudList, useHosting, WorkspaceConnection } from './hosted'
 import React, { useState, useRef, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -77,7 +78,8 @@ const when = (r: Report) =>
 function App() {
   const hosting = useHosting()
   const [savedCopy, saveCopy] = useState<Report>()
-  const [online, viewOnline] = useState(false)
+  const [shelf, changeShelf] = useState('History')
+  const online = shelf === 'Online'
   const [history, setHistory] = useState(getHistory),
     [view, go] = useState(0),
     [files, attach] = useState<File[]>([]),
@@ -167,7 +169,7 @@ function App() {
     if (busy) return
     drawer(false)
     go(v)
-    viewOnline(false)
+    changeShelf('History')
     search('')
     fail('')
     if (!v) {
@@ -232,16 +234,29 @@ function App() {
       fail('Enter your follow-up question.')
       return
     }
+    if (!files.length && q.trim() && !cloud) {
+      fail(
+        hosting.groq || onDevice
+          ? 'Select the AI option below to send a question without files.'
+          : hosting.admin
+            ? 'Open Settings → Workspace AI to connect Groq once, or attach a file to analyze locally.'
+            : 'AI is not connected. Attach files or paste data for local analysis.',
+      )
+      return
+    }
     fail('')
     try {
       const r = await run(
         files,
         q,
         mode,
-        current?.query || '',
+        current ? current.query : '',
         (role, t) => progress({ role, t }),
         cloud,
         hosting.groq,
+        current?.names.length === 0 && !files.length
+          ? current.summary.slice(0, 800)
+          : '',
       )
       if (current) r.parentId = current.id
       if (keep) store([r, ...history])
@@ -256,6 +271,7 @@ function App() {
       progress(undefined)
     }
   }
+  const general = !files.length && (hosting.groq || onDevice) && !api
   const home = !view && !current && !activity
   const title = view
     ? nav[view]
@@ -291,8 +307,10 @@ function App() {
           onChange={(e) => ask(e.target.value)}
           placeholder={
             current
-              ? 'Ask a follow-up about these files…'
-              : 'Which months had the highest sales, and what changed?'
+              ? 'Ask a follow-up…'
+              : general
+                ? 'Ask a question or attach files to analyze…'
+                : 'Ask about a document or name the columns you want to compare…'
           }
         />
         {current && error && (
@@ -352,7 +370,9 @@ function App() {
               ? 'Receiving files…'
               : loading
                 ? 'Loading example…'
-                : 'Run analysis'}
+                : general && cloud
+                  ? 'Ask AI'
+                  : 'Run analysis'}
           </button>
         </div>
       </div>
@@ -366,12 +386,29 @@ function App() {
           {api
             ? 'Allow configured LLM providers to receive this question, excerpts and column summaries for a draft.'
             : hosting.groq
-              ? 'Send this question, selected excerpts and calculated findings to Groq for a draft.'
+              ? general
+                ? current?.names.length === 0
+                  ? 'Send my question and the last exchange to the shared Groq model.'
+                  : 'Ask the shared Groq model without files.'
+                : 'Send this question, selected excerpts and calculated findings to the shared Groq model.'
               : 'Use the installed browser language model for an on-device draft.'}
         </label>
       )}
+      {!api && !hosting.groq && !onDevice && (
+        <div className="ai-status">
+          <span>
+            Local analysis ·{' '}
+            {hosting.admin ? 'AI setup available' : 'Workspace AI offline'}
+          </span>
+          {hosting.admin && (
+            <button className="link" onClick={() => modal('Settings')}>
+              Connect AI
+            </button>
+          )}
+        </div>
+      )}
       <div className="support">
-        {current && !files.length
+        {current && current.names.length > 0 && !files.length
           ? 'Reattach original files to follow up. '
           : ''}
         <span>PDF, DOCX, TXT, CSV, XLSX · 5 files, 10 MB total</span>
@@ -518,11 +555,20 @@ function App() {
             <>
               <div className="hero">
                 <h1>
-                  Ask about <em>your files</em>
+                  {general ? (
+                    <>
+                      Ask <em>Nexora</em>
+                    </>
+                  ) : (
+                    <>
+                      Ask about <em>your files</em>
+                    </>
+                  )}
                 </h1>
                 <p>
-                  Attach a spreadsheet or document to get charts, source
-                  excerpts and a report.
+                  {general
+                    ? 'Ask a general question or use your own files for a report with sources.'
+                    : 'Explore your own documents and spreadsheets. Get answers, check the evidence and save a report.'}
                 </p>
               </div>
               {composer}
@@ -603,15 +649,19 @@ function App() {
                   ? 'Reopen a previous analysis on this device.'
                   : 'Download saved findings as a PDF.'}
               </p>
-              {view === 2 && hosting.storage && (
-                <div className="tabs">
-                  {['This device', 'Saved online'].map((label, i) => (
+              {view === 2 && (
+                <div className="tabs storage-tabs">
+                  {[
+                    'History',
+                    'Saved PDFs',
+                    ...(hosting.storage ? ['Online'] : []),
+                  ].map((label) => (
                     <button
                       key={label}
-                      aria-pressed={online === !!i}
-                      className={online === !!i ? 'active' : ''}
+                      aria-pressed={shelf === label}
+                      className={shelf === label ? 'active' : ''}
                       onClick={() => {
-                        viewOnline(!!i)
+                        changeShelf(label)
                         search('')
                       }}
                     >
@@ -633,7 +683,9 @@ function App() {
                   onChange={(e) => search(e.target.value)}
                 />
               </label>
-              {online && view === 2 ? (
+              {view === 2 && shelf === 'Saved PDFs' ? (
+                <PDFShelf term={term} />
+              ) : online && view === 2 ? (
                 <CloudList term={term} open={(r) => open(0, r, true)} />
               ) : (
                 <>
@@ -751,6 +803,12 @@ function App() {
         </div>
         {dialog === 'Settings' ? (
           <>
+            {hosting.admin && (
+              <WorkspaceConnection
+                connected={hosting.groq}
+                changed={hosting.setConnected}
+              />
+            )}
             <label>
               <input
                 type="checkbox"
@@ -779,7 +837,11 @@ function App() {
               className="link my-4"
               disabled={!history.length}
               onClick={() => {
-                if (confirm('Delete all saved reports on this device?')) {
+                if (
+                  confirm(
+                    'Clear analysis history? PDFs saved separately under Reports will remain.',
+                  )
+                ) {
                   store([])
                   show(undefined)
                   attach([])
@@ -807,16 +869,17 @@ function App() {
             </p>
             <b>Ask a specific question</b>
             <p>
-              Try “What is the average revenue?” or “How many leave days carry
-              over?” Name a numeric column to focus the chart. Try “Revenue by
-              Region” to group repeated labels. Press Ctrl + Enter to run.
+              Try “Median score by department” or “How many tickets have status
+              open?” Use the column names from your file. Press Ctrl + Enter to
+              run.
             </p>
             <b>Inspect the report</b>
             <p>
-              Open Sources to check quotes, Activity to see each step, and
-              Download PDF to save or share the report. If your phone blocks the
-              picker, choose Paste data. Scans require OCR. The first Excel
-              sheet is used.
+              Open Sources to check quotes, Activity to see each step, and Save
+              in Nexora to keep a PDF under Reports → Saved PDFs. Other save
+              options depend on your browser. If your phone blocks the picker,
+              choose Paste data. Scans require OCR. The first Excel sheet is
+              used.
             </p>
           </>
         )}

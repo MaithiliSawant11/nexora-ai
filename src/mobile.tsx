@@ -9,27 +9,13 @@ export function BrowserLink({
 }) {
   const [state, set] = useState<'idle' | 'copied' | 'manual'>('idle')
   const url = new URL(path, location.origin)
-  const android =
-    /Android/i.test(navigator.userAgent) && url.protocol === 'https:'
   const ios = /iPhone|iPad/i.test(navigator.userAgent)
   // Only the current origin and a fixed app path or report UUID are permitted.
-  const target = android
-    ? 'intent://' +
-      url.host +
-      url.pathname +
-      '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' +
-      encodeURIComponent(url.href) +
-      ';end'
-    : url.href
   return (
     <div className="browser-link">
-      <a
-        href={target}
-        target={android ? undefined : '_blank'}
-        rel="noopener noreferrer"
-      >
+      <a href={url.href} target="_blank" rel="noopener noreferrer">
         <ExternalLink />
-        {android ? 'Open in Chrome' : 'Open in browser'}
+        {label === 'private' ? 'Open private PDF' : 'Open in browser'}
       </a>
       <button
         type="button"

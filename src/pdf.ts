@@ -56,17 +56,29 @@ export function renderPDF(r: Report, font: string) {
         ? 'Reviewed by user'
         : 'Needs human review'
       : 'Source checks complete') +
-      '   /   ' +
-      r.names.join(', '),
+      (r.names.length
+        ? '   /   ' + r.names.join(', ')
+        : '   /   General question'),
     9,
     slate,
   )
+  if (r.answer) {
+    heading('Answer')
+    para(r.answer, 11)
+    para('Column summaries cover the full table.', 9, slate)
+  }
   if (
     r.summary &&
     (r.mode.includes('LLM') ||
       !r.tables.some((t) => t.brief?.drivers.some((d) => d.evidence)))
   ) {
-    heading(r.mode.includes('LLM') ? 'Model draft' : 'Source findings')
+    heading(
+      r.mode.includes('LLM')
+        ? r.names.length
+          ? 'AI interpretation'
+          : 'AI answer'
+        : 'Source findings',
+    )
     para(r.summary)
   }
   for (const t of r.tables) {

@@ -254,7 +254,8 @@ export function Result({
       </div>
       <p className="my-4 whitespace-pre-line">{r.query}</p>
       <div className="muted">
-        {r.mode} · {r.names.join(' · ')}
+        {r.mode}
+        {r.names.length ? ' · ' + r.names.join(' · ') : ' · General question'}
       </div>
       {pending && (
         <div className="notice">
@@ -308,13 +309,27 @@ export function Result({
         </>
       ) : (
         <>
+          {r.answer && (
+            <section className="box">
+              <h2 className="section-title">Answer</h2>
+              <p className="whitespace-pre-line">{r.answer}</p>
+              <small>
+                Based on your question. Column summaries below cover the full
+                table.
+              </small>
+            </section>
+          )}
           {r.tables.map((t) => (
             <Overview data={t} key={t.file} />
           ))}
           {showSummary && (
             <section className="box">
               <h2 className="section-title">
-                {r.mode.includes('LLM') ? 'Model draft' : 'Document findings'}
+                {r.mode.includes('LLM')
+                  ? r.names.length
+                    ? 'AI interpretation'
+                    : 'AI answer'
+                  : 'Document findings'}
               </h2>
               <p className="whitespace-pre-line">{r.summary}</p>
               {r.quotes.length > 0 && (

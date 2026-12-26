@@ -1,3 +1,4 @@
+import { tableAnswer } from './questions'
 import { businessBrief } from './brief'
 import { extract, connectPeriods } from './synthesis'
 import { StateGraph, Annotation, START, END } from '@langchain/langgraph/web'
@@ -22,7 +23,58 @@ export async function run(
   notify: (role: string, t: Trace[]) => void,
   cloud = false,
   remote = false,
+  lastAnswer = '',
 ) {
+  if (!files.length && question.trim() && cloud && !api) {
+    const query = question.trim()
+    if (query.length > 1800)
+      throw Error('Keep the question under 1,800 characters.')
+    const previous = lastAnswer
+      ? (prior.slice(0, 370) + '\n' + lastAnswer.slice(0, 800)).slice(0, 1200)
+      : ''
+    const role = remote ? 'Groq LLM' : 'Device LLM'
+    notify(role, [])
+    const start = performance.now()
+    let summary: string
+    if (remote) {
+      const { request } = await import('./hosted')
+      summary = (
+        await request<{ text: string }>('draft', 'POST', {
+          general: true,
+          question: query,
+          consent: true,
+          excerpts: [],
+          facts: [],
+          previous,
+        })
+      ).text
+    } else summary = await deviceDraft(query, [], [], previous)
+    return {
+      id: crypto.randomUUID(),
+      date: Date.now(),
+      query,
+      summary,
+      mode: role,
+      review: true,
+      names: [],
+      tables: [],
+      quotes: [],
+      trace: [
+        {
+          role,
+          ms: Math.round(performance.now() - start),
+          detail: previous
+            ? 'Used the last exchange.'
+            : 'Answered without files.',
+        },
+      ],
+      checks: [],
+      warnings: [
+        'General AI answer. No files or live sources were checked. Verify important claims.',
+      ],
+      actions: [],
+    } as Report
+  }
   validate(files)
   const query =
     question.trim() ||
@@ -172,15 +224,25 @@ export async function run(
         async () => {
           let summary = '',
             provider = 'Local analysis'
+          const resultsByFile = results.map((r, i) =>
+            tableAnswer(tables[i], r, query, prior),
+          )
+          const answers = resultsByFile.flatMap((a, i) =>
+            a && (!a.review || !quotes.length)
+              ? [(results.length > 1 ? tables[i].file + ' — ' : '') + a.text]
+              : [],
+          )
+          const answerText = answers.join('\n\n').slice(0, 15000)
           const actions = [...new Set(results.flatMap((r) => r.actions))]
           warnings.push(...results.flatMap((r) => r.warnings))
           let review =
+            (!quotes.length && resultsByFile.some((a) => a?.review)) ||
             results.some((t) => !!t.comparisonIssue) ||
             (!!docs.length && !quotes.length) ||
             new Set(quotes.map((q) => q.file)).size <
               new Set(docs.map((d) => d.file)).size
           if (
-            /\b(predict\w*|forecast\w*|regression|classif\w*|correlation|cluster\w*|median|standard deviation|send|email|browse|web search|publish)\b/i.test(
+            /\b(predict\w*|forecast\w*|regression|classif\w*|cluster\w*|send|email|browse|web search|publish)\b/i.test(
               query,
             ) &&
             !(api && /\bregression\b/i.test(query) && tables.length)
@@ -240,7 +302,27 @@ export async function run(
               if (remote) {
                 const { request } = await import('./hosted')
                 const facts = results
-                  .flatMap((t) => [
+                  .flatMap((t, i) => [
+                    ...(resultsByFile[i] ? [resultsByFile[i]!.text] : []),
+                    t.file +
+                      ' columns: ' +
+                      tables[i].headers.slice(0, 30).join(', '),
+                    ...t.stats
+                      .slice(0, 8)
+                      .map(
+                        (s) =>
+                          s.name +
+                          ' count ' +
+                          s.count +
+                          ' total ' +
+                          s.total +
+                          ' mean ' +
+                          s.average +
+                          ' min ' +
+                          s.min +
+                          ' max ' +
+                          s.max,
+                      ),
                     ...(t.brief
                       ? [
                           t.brief.headline,
@@ -253,6 +335,7 @@ export async function run(
                     ...t.insights,
                   ])
                   .slice(0, 35)
+                  .map((s) => s.slice(0, 550))
                 const answer = await request<{
                   text: string
                   ms: number
@@ -274,7 +357,17 @@ export async function run(
                     '. Check citations and interpretation.',
                 })
               } else {
-                summary = await deviceDraft(query, quotes, results)
+                summary = await deviceDraft(
+                  query,
+                  quotes,
+                  results.map((t, i) => ({
+                    ...t,
+                    insights: [
+                      ...(resultsByFile[i] ? [resultsByFile[i]!.text] : []),
+                      ...t.insights,
+                    ],
+                  })),
+                )
                 provider = 'Device LLM'
               }
               review = true
@@ -345,6 +438,7 @@ export async function run(
             warnings,
             checks,
             actions,
+            ...(answerText ? { answer: answerText } : {}),
             summary,
             mode: provider,
             review,

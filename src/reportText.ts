@@ -32,6 +32,7 @@ export function reportText(r: Report) {
       : 'Source checks complete',
     r.query,
     r.names.join(', '),
+    r.answer,
     (r.mode.includes('LLM') ||
       !r.tables.some((t) => t.brief?.drivers.some((d) => d.evidence))) &&
       r.summary,

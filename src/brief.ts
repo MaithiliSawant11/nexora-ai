@@ -5,7 +5,7 @@ const months =
   'January February March April May June July August September October November December'.split(
     ' ',
   )
-const month = (s: string) =>
+export const month = (s: string) =>
   months.findIndex((m) =>
     [m, m.slice(0, 3)].some((w) => w.toLowerCase() === s.toLowerCase()),
   )
@@ -166,6 +166,14 @@ export function businessBrief(
         .filter((i) => i >= 0),
     ),
   ]
+  // A lookup or statistic should not trigger the automatic peak-to-trough story.
+  if (
+    specific.length === 1 ||
+    /\b(median|average|mean|standard deviation|stddev|correlation|where|above|below|at least|at most|more than|less than|distinct|count)\b/i.test(
+      query,
+    )
+  )
+    return
   function unavailable(reason: string) {
     t.comparisonIssue = reason
     t.warnings.push(reason)

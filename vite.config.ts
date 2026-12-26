@@ -22,12 +22,12 @@ export default defineConfig({
           const chunks: Buffer[] = []
           for await (const chunk of req) chunks.push(chunk)
           const headers = new Headers()
-          for (const key of ['content-type', 'x-nexora'])
+          for (const key of ['content-type', 'x-nexora', 'origin'])
             if (typeof req.headers[key] === 'string')
               headers.set(key, req.headers[key])
           headers.set('oai-authenticated-user-id', 'preview-only')
           const out = await handle(
-            new Request('http://localhost' + req.url, {
+            new Request('http://' + req.headers.host + req.url, {
               method: req.method,
               headers,
               body: chunks.length ? Buffer.concat(chunks) : undefined,

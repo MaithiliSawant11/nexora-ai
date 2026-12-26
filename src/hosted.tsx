@@ -21,14 +21,21 @@ export async function request<T>(
   return result
 }
 export function useHosting() {
-  const [features, set] = useState({ storage: false, groq: false })
+  const [features, set] = useState<{
+    storage: boolean
+    groq: boolean
+    admin?: boolean
+  }>({ storage: false, groq: false })
   useEffect(() => {
     if (import.meta.env?.MODE === 'hosted' || import.meta.env?.DEV)
       request<typeof features>('status')
         .then(set)
         .catch(() => {})
   }, [])
-  return features
+  return {
+    ...features,
+    setConnected: (groq: boolean) => set((f) => ({ ...f, groq })),
+  }
 }
 export function privatePDF(id: string) {
   return '/api/reports/' + id + '/pdf'
@@ -202,5 +209,141 @@ export function CloudList({
         </div>
       ))}
     </>
+  )
+}
+
+export function WorkspaceConnection({
+  connected,
+  changed,
+}: {
+  connected: boolean
+  changed: (x: boolean) => void
+}) {
+  const [busy, set] = useState(false),
+    [note, status] = useState(''),
+    [edit, toggle] = useState(!connected),
+    [confirm, remove] = useState(false)
+  async function update(form?: HTMLFormElement) {
+    if (busy) return
+    const data = form ? new FormData(form) : null
+    if (form)
+      (form.elements.namedItem('provider-key') as HTMLInputElement).value = ''
+    set(true)
+    status('')
+    try {
+      const result = await request<{ connected: boolean }>(
+        'connection',
+        data ? 'PUT' : 'DELETE',
+        data
+          ? { key: data.get('provider-key'), model: data.get('model') }
+          : undefined,
+      )
+      changed(result.connected)
+      toggle(!result.connected)
+      remove(false)
+      status(
+        result.connected
+          ? 'Connection verified. Anyone with workspace access can now ask AI.'
+          : 'Workspace disconnected.',
+      )
+    } catch (e) {
+      status((e as Error).message)
+    } finally {
+      set(false)
+    }
+  }
+  return (
+    <section className="workspace-ai">
+      <b>Workspace AI</b>
+      <p>
+        {connected
+          ? 'Groq is connected. All users share the workspace quota.'
+          : 'Connect Groq once for everyone with access. Only you can change this connection.'}
+      </p>
+      {connected && !edit && (
+        <div className="flex gap-3 flex-wrap">
+          {confirm ? (
+            <>
+              <button
+                className="attach"
+                disabled={busy}
+                onClick={() => update()}
+              >
+                Confirm disconnect
+              </button>
+              <button className="link" onClick={() => remove(false)}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="link" onClick={() => toggle(true)}>
+                Replace key
+              </button>
+              <button className="link" onClick={() => remove(true)}>
+                Disconnect
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {edit && (
+        <form
+          autoComplete="off"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void update(e.currentTarget)
+          }}
+        >
+          <label>
+            Groq API key
+            <input
+              type="password"
+              name="provider-key"
+              autoComplete="new-password"
+              required
+              minLength={20}
+              maxLength={256}
+            />
+          </label>
+          <label>
+            Model
+            <select name="model">
+              <option value="openai/gpt-oss-20b">GPT OSS 20B</option>
+              <option value="llama-3.3-70b-versatile">Llama 3.3 70B</option>
+              <option value="llama-3.1-8b-instant">Llama 3.1 8B</option>
+            </select>
+          </label>
+          <p>
+            Use a{' '}
+            <a
+              className="link"
+              href="https://console.groq.com/keys"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Groq key
+            </a>{' '}
+            with the spending limits you want. A short test request verifies it
+            before encrypted storage. Requests use your provider quota.
+          </p>
+          <div className="flex gap-3">
+            <button type="submit" className="primary" disabled={busy}>
+              {busy ? 'Testing…' : 'Test and connect'}
+            </button>
+            {connected && (
+              <button
+                type="button"
+                className="link"
+                onClick={() => toggle(false)}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+      )}
+      <span role="status">{note}</span>
+    </section>
   )
 }

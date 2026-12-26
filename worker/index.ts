@@ -12,6 +12,8 @@ export default {
     if (path.startsWith('/api/'))
       return handle(request, {
         DB: env.DB,
+        NEXORA_OWNER_EMAIL: env.NEXORA_OWNER_EMAIL,
+        NEXORA_WRAPPING_KEY: env.NEXORA_WRAPPING_KEY,
         GROQ_API_KEY: env.GROQ_API_KEY,
         GROQ_MODEL: env.GROQ_MODEL,
         pdfFont: PDF_FONT,

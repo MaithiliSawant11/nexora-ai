@@ -5,7 +5,7 @@
 
 | Suite | Observed | Coverage |
 | --- | --- | --- |
-| npm test | 37 passed | Parsing limits, numeric edge cases, duplicates, grouping, text export, totals, cross-source period matching, graph paths, unrelated questions, task separation and unsupported operations, INR grouping, order decomposition, owner isolation, schema, consent, mobile file handling and PDF saving |
+| npm test | 46 passed | Parsing limits, numeric edge cases, duplicates, grouping, text export, totals, cross-source period matching, graph paths, unrelated questions, task separation and unsupported operations, INR grouping, order decomposition, owner isolation, schema, consent, mobile file handling and PDF saving |
 | python -m pytest -q | 13 passed | Request validation, typed numeric summaries, held-out regression, missing configuration, model opt-in, simulated rate limits, timeouts, bad citations and fallback |
 | npm run build | Passed | TypeScript and browser build |
 | npm run build:api | Passed | TypeScript and server UI |
@@ -54,6 +54,12 @@ A 390 × 844 Chrome preview exercised the single and multiple file inputs, analy
 The six added tests exercise direct comparisons, reverse direction, calendar sorting, nonblank record references, equal values, invalid orders, missing periods, zero baselines, duplicate months, cross-year data and mixed currencies. The mixed workflow now verifies four checks, including the comparison against the original records.
 
 In Chrome the original CSV and PDF produced the September and December comparison. The 390 × 844, 1280 × 720 and 1440 × 900 report views fit their frames. The tested light and dark report states had no automated WCAG A or AA violations in axe. Both the device download and the preview database download completed. Extracted text matched across all three pages, including the two PDF citations. The preview uses an isolated database and simulated authenticated identity.
+
+## 1.4 shared model and PDF regression checks
+
+- The owner saved a simulated Groq connection. Two separate test users could ask questions with it. Tests cover denied management by guests, failed key replacement, encrypted persistence, missing consent, rate limiting and a file-free follow-up. The Chrome preview used fictional authentication and provider responses.
+- An unfamiliar four-record table produced a filtered cost of 150. After a chart correction, Chrome displayed exactly the two matching records, 80 and 70. Other tests exercise grouped medians, numeric thresholds, distinct counts, missing evidence, statistics, a single-month lookup and document questions.
+- In a 390 × 844 Chrome iframe with no download or popup permission, Save in Nexora persisted a PDF across a full reload. Both pages opened in the reader. The result state returned zero automated axe violations. Standalone Chrome completed both local and same-tab server attachment downloads. The server test rejects cross-origin submissions and checks that the export creates no saved report.
 
 ## Validation limits
 

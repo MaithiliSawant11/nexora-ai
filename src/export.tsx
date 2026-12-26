@@ -1,3 +1,4 @@
+import { retainPDF, shareable } from './pdfShelf'
 import { BrowserLink } from './mobile'
 import { phoneLayout, localSavePicker, saveLocal } from './device'
 import { SaveReport, privatePDF, type SavedState } from './hosted'
@@ -5,6 +6,8 @@ import { useEffect, useState, useRef, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import {
   FileDown,
+  MoreHorizontal,
+  Bookmark,
   Download,
   Copy,
   Share2,
@@ -16,6 +19,26 @@ import {
 import type { Report } from './types'
 import { reportText } from './reportText'
 
+function WorkspaceDownload({ report }: { report: Report }) {
+  return (
+    <form
+      method="post"
+      action="/api/export"
+      target="_self"
+      className="http-download"
+    >
+      <input type="hidden" name="report" value={JSON.stringify(report)} />
+      <button className="attach" type="submit">
+        <Download />
+        Download via workspace
+      </button>
+      <small>
+        Sends report contents to your private workspace for this download only.
+        No online copy is saved.
+      </small>
+    </form>
+  )
+}
 export function ExportButton({
   report,
   compact = false,
@@ -29,25 +52,149 @@ export function ExportButton({
 }) {
   const [open, setOpen] = useState(false)
   const [saved, mark] = useState<Report | undefined>(savedCopy)
+  const [output, prepare] = useState<{
+    report: Report
+    file: File
+    url: string
+  } | null>()
+  const [feedback, note] = useState(''),
+    [busy, working] = useState(false)
+  const pdf = output?.report === report ? output : undefined
+  useEffect(() => {
+    if (compact) return
+    let mounted = true,
+      url = ''
+    prepare(undefined)
+    note('')
+    import('./download')
+      .then(({ buildPDF }) => {
+        if (!mounted) return
+        const file = buildPDF(report)
+        url = URL.createObjectURL(file)
+        prepare({ report, file, url })
+      })
+      .catch(() => {
+        if (mounted) prepare(null)
+      })
+    return () => {
+      mounted = false
+      if (url) setTimeout(() => URL.revokeObjectURL(url), 30000)
+    }
+  }, [report, compact])
+  async function deliver(action: 'keep' | 'share' | 'pick') {
+    if (!pdf || busy) return
+    working(true)
+    note('')
+    try {
+      if (action === 'keep') {
+        await retainPDF(report.id, report.query, pdf.file)
+        note(
+          'PDF saved in this browser. Open Reports → Saved PDFs to read it, even when downloads are blocked.',
+        )
+      } else if (action === 'share') {
+        await navigator.share({ files: [pdf.file], title: 'Nexora report' })
+        note('Sent to the selected app.')
+      } else {
+        const pick = localSavePicker()
+        if (!pick) throw Error()
+        await saveLocal(pdf.file, pick)
+        note('Saved to the folder you chose.')
+      }
+    } catch (e) {
+      if ((e as Error).name === 'AbortError')
+        note('Cancelled. No new save confirmed.')
+      else if (action === 'keep')
+        note(
+          'This browser blocked local storage or ran out of space. Try Save online or the PDF options.',
+        )
+      else {
+        note(
+          'This browser blocked the save. Try Save in Nexora or another PDF option.',
+        )
+        setOpen(true)
+      }
+    } finally {
+      working(false)
+    }
+  }
+  const share = pdf && phoneLayout() && shareable(pdf.file)
   return (
     <>
+      {!compact && (
+        <>
+          {pdf ? (
+            <>
+              {share ? (
+                <button
+                  disabled={busy}
+                  className="primary"
+                  onClick={() => deliver('share')}
+                >
+                  <Share2 />
+                  Share or save PDF
+                </button>
+              ) : localSavePicker() ? (
+                <button
+                  disabled={busy}
+                  className="primary"
+                  onClick={() => deliver('pick')}
+                >
+                  <FileDown />
+                  Save PDF
+                </button>
+              ) : (
+                <a
+                  className="primary"
+                  href={saved === report ? privatePDF(report.id) : pdf.url}
+                  download={pdf.file.name}
+                  onClick={() =>
+                    note(
+                      'Check Downloads. If nothing appears, choose Save in Nexora to keep a PDF here.',
+                    )
+                  }
+                >
+                  <Download />
+                  Download PDF
+                </a>
+              )}
+              <button
+                className="attach"
+                disabled={busy}
+                onClick={() => deliver('keep')}
+              >
+                <Bookmark />
+                Save in Nexora
+              </button>
+            </>
+          ) : output === null ? (
+            <button className="attach" onClick={() => setOpen(true)}>
+              Retry PDF
+            </button>
+          ) : (
+            <span role="status">Preparing PDF…</span>
+          )}
+        </>
+      )}
+      <button
+        className="icon"
+        title="More PDF options"
+        aria-label={compact ? 'Download report' : 'More PDF options'}
+        onClick={() => setOpen(true)}
+      >
+        {compact ? <Download /> : <MoreHorizontal />}
+      </button>
       {storage && !compact && (
         <SaveReport report={report} saved={saved} mark={mark} />
       )}
-      <button
-        className={compact ? 'icon' : 'primary'}
-        aria-label={compact ? 'Download report' : 'Download PDF'}
-        onClick={() => setOpen(true)}
-      >
-        {compact ? (
-          <Download />
-        ) : (
-          <>
-            <FileDown />
-            Download PDF
-          </>
-        )}
-      </button>
+      {!compact &&
+        storage &&
+        feedback.startsWith('Check Downloads') &&
+        saved !== report && <WorkspaceDownload report={report} />}
+      {!compact && (
+        <span className="export-status" role="status">
+          {feedback}
+        </span>
+      )}
       {open &&
         createPortal(
           <ExportDialog
@@ -130,7 +277,7 @@ function ExportDialog({
       })
     return () => {
       active = false
-      if (url) URL.revokeObjectURL(url)
+      if (url) setTimeout(() => URL.revokeObjectURL(url), 30000)
     }
   }, [r, attempt])
   async function share() {
@@ -228,9 +375,24 @@ function ExportDialog({
               }}
             >
               <Download />
-              {saved === r ? 'Download local copy' : 'Save your report (PDF)'}
+              {saved === r ? 'Download local copy' : 'Download PDF file'}
             </a>
-            {storage && (onPhone || tried) && (
+            <button
+              onClick={async () => {
+                try {
+                  await retainPDF(r.id, r.query, pdf.file)
+                  status('Saved in Reports → Saved PDFs in this browser.')
+                } catch {
+                  status(
+                    'This browser could not store your PDF. Try another option.',
+                  )
+                }
+              }}
+            >
+              <Bookmark />
+              Save in Nexora
+            </button>
+            {storage && (onPhone || tried || window.top !== window) && (
               <div className="file-alternative">
                 {saved === r ? (
                   <>
@@ -278,6 +440,7 @@ function ExportDialog({
             Preparing PDF…
           </span>
         )}
+        {storage && saved !== r && <WorkspaceDownload report={r} />}
         <button onClick={copy}>
           <Copy />
           Copy report

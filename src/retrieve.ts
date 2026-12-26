@@ -66,7 +66,7 @@ export function rank(
     }
   })
   const overview =
-    !q.length ||
+    (!q.length && !/\b(who|where|when|why)\b/i.test(query)) ||
     /\b(summari[zs]e|summary|overview|report|key (points|findings))\b/i.test(
       query,
     )

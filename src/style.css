@@ -1580,3 +1580,113 @@ body:has(dialog[open]) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.pdf-reader {
+  width: min(96vw, 760px);
+  padding: 16px;
+}
+.pdf-tools {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.pdf-tools button,
+.pdf-tools a,
+.report-buttons a.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 7px;
+  border-radius: 8px;
+}
+.pdf-reader canvas {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+}
+.report-buttons {
+  max-width: 100%;
+}
+.report-buttons .export-status {
+  flex-basis: 100%;
+  max-width: 440px;
+  font-size: 14px;
+  color: var(--mid);
+  overflow-wrap: anywhere;
+}
+.report-buttons .export-status:empty {
+  display: none;
+}
+.report-buttons .primary {
+  padding: 0 14px;
+}
+.report-buttons a.primary {
+  font-weight: 600;
+}
+.tabs.storage-tabs {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+@media (max-width: 560px) {
+  .report-buttons {
+    gap: 6px;
+  }
+  .report-buttons a.primary {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .storage-tabs button {
+    font-size: 13px;
+  }
+}
+.workspace-ai {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+  margin: 16px 0;
+}
+.workspace-ai form label {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  margin: 10px 0;
+}
+.workspace-ai :is(select, input) {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  min-height: 44px;
+  padding: 8px;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+}
+.workspace-ai [role='status'] {
+  display: block;
+  margin-top: 8px;
+  color: var(--mid);
+}
+.ai-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 10px;
+}
+.ai-status button {
+  min-height: 40px;
+}
+
+.http-download {
+  width: 100%;
+  max-width: 350px;
+  display: grid;
+  gap: 5px;
+}
+.http-download small {
+  font-size: 13px;
+}

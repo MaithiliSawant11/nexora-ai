@@ -80,7 +80,7 @@ export function analyze(t: Table, query: string): Analysis {
     (s.length > 2 && q.includes(s.toLowerCase()))
   const priority = (s: Stat) =>
     mentioned(s.name)
-      ? 10
+      ? 10 + (1 - q.indexOf(s.name.toLowerCase()) / Math.max(q.length, 1))
       : /^(sales|revenue|amount|profit|income|total|price)$/i.test(s.name)
         ? 5
         : /^(?:id|year|month|day|date|index|serial)$/i.test(s.name)

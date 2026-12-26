@@ -15,3 +15,9 @@ export const usage = sqliteTable('draft_usage', {
   windowStart: integer('window_start').notNull(),
   calls: integer('calls').notNull(),
 })
+
+export const workspaceAI = sqliteTable('workspace_ai', {
+  id: integer('id').primaryKey(),
+  sealed: text('sealed').notNull(),
+  model: text('model').notNull(),
+})

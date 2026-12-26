@@ -1,11 +1,22 @@
 # Nexora AI
-An evidence workspace by Maithili Sawant · Release 1.3.0 · 26 December 2026
+An evidence workspace by Maithili Sawant · Release 1.4.0 · 26 December 2026
+
+## Ask your own questions
+
+Upload your own documents, paste text or attach a spreadsheet. The examples are optional. With a table containing Team, Hours, Cost and Status, try “Median hours by team”, “Total cost where hours are above 4”, “How many tickets are open?” or “Correlation between hours and cost”. The local engine matches column names and values, supports one numeric threshold at a time and separates the requested answer from full-table summaries. Check its interpretation of ambiguous terms. It does not run arbitrary code or perform live web searches.
+
+### One shared AI connection for the hosted edition
+
+1. The signed-in workspace owner opens **Settings → Workspace AI**, enters a dedicated [Groq key](https://console.groq.com/keys), chooses a model and selects **Test and connect**. The server tests a short prompt before storing an encrypted credential. Only the owner can replace or disconnect it. A failed test preserves the previous connection.
+2. Anyone already authorized to access the site can use that connection. Reload after setup, enter a question without files, select the shared model checkbox and press **Ask AI**. A follow-up can include the previous general exchange. General answers are labeled separately from file evidence and need independent verification.
+3. For a file-based draft, opt in for that run to send the question, selected excerpts and calculated facts to Groq. Leave it off for local file analysis. The server limits draft requests to five per user and twenty per workspace each minute. A draft can use two provider attempts. Everyone shares provider limits and any costs billed to the owner.
+4. Deployment requires the DB migrations and a gateway that strips untrusted identity headers and supplies authenticated user IDs and emails. Set the server secrets NEXORA_OWNER_EMAIL and NEXORA_WRAPPING_KEY (32 random bytes encoded as 64 lowercase hex characters). Keep the wrapping key stable across deployments. Alternatively configure GROQ_API_KEY and GROQ_MODEL directly on the server to override in-app management. Never put credentials in source, client variables or browser storage.
 
 ## Try the three-minute demo
 
 1. Choose **What changed monthly revenue?**. It attaches a fictional CSV and a two-page PDF. Edit the question if desired, then select **Run analysis**.
 2. Check total revenue of 681,600 across 12 months, the September low of 29,000 and December high of 96,800. Select a bar to inspect its value. The document describes a stock shortage and a campaign during the same months. This is evidence of timing only.
-3. Open **Sources** for page references and **Activity** for the seven roles. Select **Download PDF**, then **Save your report (PDF)**. You can also open the PDF, share it on supported devices, or choose **View report text** to copy the findings. Ask a follow-up before starting another analysis to reuse the original attachments.
+3. Open **Sources** for page references and **Activity** for the seven roles. Use the main PDF action or **Save in Nexora**. You can also open the PDF, share it on supported devices, or choose **View report text** to copy the findings. Ask a follow-up before starting another analysis to reuse the original attachments.
 4. Choose **New analysis** and **Compare documents** to see the change in carry-forward allowance from four days to seven. Ask about an unrelated topic to see the review state. Marking reviewed records your decision on this device.
 5. Try a UTF-8 CSV with Region and Sales columns. Ask “Average Sales by Region”. Use Settings to disable future history or clear saved reports.
 
@@ -13,18 +24,19 @@ An evidence workspace by Maithili Sawant · Release 1.3.0 · 26 December 2026
 
 - Tap **Attach files** and use the visible file picker. Add files one at a time or choose **Select multiple**. Each analysis accepts up to five files and 10 MB total. If the picker is blocked, use **Open in Chrome** on Android or **Copy app link** and sign in from your browser. You can also use **Paste data** for document text or spreadsheet rows.
 - To share directly from Android, visit the signed-in app in Chrome and choose **Add to Home screen → Install** if available. Open the installed app once. In Files, select a supported document and choose **Share → Nexora** where offered. Check the filenames before running analysis. Incoming shares use a single-use in-memory handoff that expires after 90 seconds or when the worker stops. If the files expire, share them again.
-- Select **Download PDF**. Choose **Save to Files** or **Share or save PDF** where available, or use **Save your report (PDF)**. The phone controls where the download goes. Embedded browsers can restrict these actions.
-- For a private copy on the hosted site, choose **Save online → Confirm save → Download saved PDF**. Reopen it later from **Reports → Saved online**. If a download is blocked, use the private link in a signed-in browser. Only the owner can access it. Deleting the online copy invalidates that link. Local downloads do not create online copies.
+- Use **Save PDF**, **Share or save PDF** or **Download PDF** depending on device support. **More PDF options → Download via workspace** sends report contents to the signed-in server for one HTTP attachment response. It creates no online copy and requires no copied link.
+- If the host blocks downloads, **Save in Nexora** writes the PDF to this browser and checks the saved file. Use **Reports → Saved PDFs** to read or delete it. This uses device browser storage, separate from system Downloads and online storage. Other people using the same browser profile may see local data. Clearing site data can erase these files.
+- To reopen a report across devices, use **Save online → Confirm save** and find it under **Reports → Online** while signed in as the same user. A saved report includes selected excerpts. Deleting the online copy invalidates its private link.
 
 ## Choose a build
 
 | Edition | Processing | Included services |
 | --- | --- | --- |
 | Portable dist | Files processed in the browser | LangGraph JS, BM25 + word vectors, deterministic analysis, exact passages, optional installed browser model, local history, PDF |
-| Private hosted site | Same browser analysis with an optional server copy | Signed-in private report storage, optional per-request Groq drafting |
+| Private hosted site | Same browser analysis with an optional server copy | Signed-in private report storage, optional shared Groq connection for questions and drafts |
 | Local server or container | Same UI and browser tools, plus parsed data sent to FastAPI | Python LangGraph, pandas and NumPy cross-checks, scikit-learn regression, optional Groq and Ollama drafts |
 
-No inference account is needed. Without a compatible installed browser model or an enabled provider, the app uses excerpts and calculations. The local server adds Python analysis. The portable distribution omits the private deployment identity.
+Local file analysis needs no provider account. Without a compatible installed browser model or an enabled provider, the app uses excerpts and calculations. The local server adds Python analysis. The portable distribution omits the private deployment identity.
 
 ### Comparing months in 1.3
 
@@ -38,8 +50,8 @@ No inference account is needed. Without a compatible installed browser model or 
 - The redesigned workspace uses a live sample preview drawn from the bundled monthly CSV. The phone menu supports Escape and focus return. A reduced motion preference suppresses animations.
 - For a single cycle of unique English months with revenue and positive integer order counts, the report compares the lowest and highest months with the previous calendar month where available. Explicit month names in the question narrow those comparisons. Changes in order count times average revenue per order and changes in revenue per order times average order count sum to the net change before rounding. These are accounting contributions. Timing alone cannot establish a cause. The sample includes a launch, a campaign without a control group and a shortage with unmeasured lost sales.
 - The sample uses INR before returns. September fell 49.91% from August. December rose 39.08% from November. The peak-to-trough difference is ₹67,800. The returns total excludes August. Previously saved snapshots stay unchanged. Rerun with the source files to generate the new analysis.
-- On the hosted edition, choose **Save online** and confirm to store a report, including filenames, findings, chart values and selected excerpts. Original uploads are excluded. Use **Reports → Saved online** to reopen or delete a copy. Clearing local history leaves online copies intact. Reattach original files to ask a follow-up after reopening.
-- The worker relies on a trusted hosting gateway to supply authenticated identity. Never expose it directly to arbitrary client-supplied identity headers. The DB binding uses the included Drizzle migrations. Limits are 100 reports per account and 384,000 bytes per saved payload. The optional hosted Groq route requires both server-side environment variables, explicit per-run consent and an active DB. It allows five requests per user per minute and checks citation indices and numeric support. Review all drafts.
+- On the hosted edition, choose **Save online** and confirm to store a report, including filenames, findings, chart values and selected excerpts. Original uploads are excluded. Use **Reports → Online** to reopen or delete a copy. Clearing local history leaves online copies intact. Reattach original files to ask a follow-up after reopening.
+- The worker relies on a trusted hosting gateway to supply authenticated identity. Never expose it directly to arbitrary client-supplied identity headers. The DB binding uses the included Drizzle migrations. Limits are 100 reports per account and 384,000 bytes per saved payload. The optional hosted Groq route requires explicit per-run consent and an active DB. File-based drafts are checked for citation indices and numeric support. Review all drafts.
 
 ### Start on Windows, macOS or Linux
 

@@ -40,6 +40,7 @@ export type Report = {
   warnings: string[]
   checks: string[]
   actions: string[]
+  answer?: string
   summary: string
   mode: string
   review: boolean
