@@ -11,7 +11,8 @@
     "db:generate": "drizzle-kit generate",
     "build:site": "tsc --noEmit && vite build --mode hosted --outDir dist/client && node scripts/package-worker.mjs",
     "build:cloud": "vite build --mode cloud",
-    "start:cloud": "node --import tsx worker/cloud.ts"
+    "start:cloud": "node --import tsx worker/cloud.ts",
+    "postbuild:cloud": "node --import tsx scripts/check-cloud.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.6",

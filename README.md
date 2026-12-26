@@ -12,6 +12,8 @@ The cloud edition uses React, TypeScript and Vite on Vercel. Vercel proxies the 
 3. Update the external API destination in `vercel.json` if forking. Keep the Vercel domain and APP_ORIGIN in sync. Only the production origin accepts writes. Guest detection skips the backend only when both session cookies are absent. A session cookie alone never authorizes a report read.
 4. Verify login, logout, a second account, save, reload, PDF download, deletion and an AI follow-up. Limits are five AI requests per user and twenty across the single server per minute, reset on restart. Each account can save 100 reports. Original input files remain in the browser. A report can contain excerpts and filenames. Browser-local history is unsuitable for shared devices.
 
+To verify a new backend configuration, set `NEXORA_VERIFY_ON_BUILD=true` on Render for one build. The postbuild check verifies that Supabase email confirmation is enabled and tests the configured model on synthetic arithmetic. It fails the build on a mismatch and logs no credentials or model output. This consumes a small amount of model quota. Set the flag back to `false` afterwards. This does not test inbox delivery.
+
 The single-instance free service relies on provider quotas. Check deployment logs and monthly usage before sharing widely. The legacy hosted worker and optional FastAPI server below are separate deployment targets. Do not run the worker directly as a public Node API.
 
 ## Ask your own questions

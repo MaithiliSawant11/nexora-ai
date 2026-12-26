@@ -1,3 +1,4 @@
+import { verifyCloud } from '../scripts/check-cloud'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { cloudRequest, minuteLimit } from '../worker/cloud-api'
@@ -108,4 +109,42 @@ test('usage limits apply per user and across users then reset', () => {
     [true, false, true, false],
   )
   assert.ok(allowed('a', 60000))
+})
+
+test('deployment check requires valid auth settings and an exact model answer', async () => {
+  const env = {
+    SUPABASE_URL: config.url,
+    SUPABASE_PUBLISHABLE_KEY: config.publishable,
+    GROQ_API_KEY: config.GROQ_API_KEY,
+  }
+  let value = '391',
+    auto = false,
+    calls = 0
+  const send: typeof fetch = async (input, init) => {
+    if (String(input) === config.url + '/auth/v1/settings') {
+      assert.equal(new Headers(init?.headers).get('authorization'), null)
+      return Response.json({
+        external: { email: true },
+        disable_signup: false,
+        mailer_autoconfirm: auto,
+      })
+    }
+    assert.equal(
+      String(input),
+      'https://api.groq.com/openai/v1/chat/completions',
+    )
+    assert.equal(
+      new Headers(init?.headers).get('Authorization'),
+      'Bearer test-only',
+    )
+    calls++
+    return Response.json({ choices: [{ message: { content: value } }] })
+  }
+  await verifyCloud(env, send)
+  value = '390'
+  await assert.rejects(verifyCloud(env, send), /answer/)
+  auto = true
+  await assert.rejects(verifyCloud(env, send), /signup/)
+  await assert.rejects(verifyCloud({}, send), /configuration/)
+  assert.equal(calls, 2)
 })
