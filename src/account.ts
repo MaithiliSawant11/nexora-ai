@@ -2,7 +2,9 @@ export let scope = ''
 export let identity = ''
 export let email = ''
 declare const SITE_PREVIEW: boolean
+export const independent = import.meta.env?.MODE === 'cloud'
 export const hosted =
+  independent ||
   import.meta.env?.MODE === 'hosted' ||
   (import.meta.env?.DEV && typeof SITE_PREVIEW !== 'undefined' && SITE_PREVIEW)
 export async function session() {

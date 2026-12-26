@@ -452,3 +452,6 @@ export async function handle(
     )
   }
 }
+
+// Shared validation, provider and PDF output for the independent Node server.
+export { report, draft, body, asPDF, generate, json, reject, uuid }

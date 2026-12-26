@@ -1756,3 +1756,31 @@ body:has(dialog[open]) {
     margin-top: 3px;
   }
 }
+.cloud-auth {
+  display: grid;
+  gap: 16px;
+}
+.cloud-auth label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.cloud-auth input {
+  padding: 10px 12px;
+  font:
+    400 16px/1.5 Inter,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  min-width: 0;
+  width: 100%;
+}
+.cloud-auth button {
+  justify-content: center;
+}
+.account-info .link {
+  min-height: 44px;
+}

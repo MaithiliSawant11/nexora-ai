@@ -10,7 +10,7 @@ export async function request<T>(
 ): Promise<T> {
   const response = await fetch('/api/' + path, {
     method,
-    signal: AbortSignal.timeout(22000),
+    signal: AbortSignal.timeout(path.startsWith('auth/') ? 90000 : 22000),
     headers: { 'x-nexora': '1', 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   })

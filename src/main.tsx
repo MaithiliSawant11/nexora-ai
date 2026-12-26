@@ -1,4 +1,13 @@
-import { identity, scope, email, hosted, identify, session } from './account'
+import { CloudAuth, SignOut } from './CloudAuth'
+import {
+  independent,
+  identity,
+  scope,
+  email,
+  hosted,
+  identify,
+  session,
+} from './account'
 import { PDFShelf } from './pdfShelf'
 import { deviceFiles, claimShare, startShareTarget } from './device'
 import { CloudList, useHosting, WorkspaceConnection } from './hosted'
@@ -91,7 +100,9 @@ function App() {
     [current, show] = useState<Report>(),
     [error, fail] = useState(''),
     [activity, progress] = useState<{ role: string; t: Trace[] }>(),
-    [dialog, modal] = useState(''),
+    [dialog, modal] = useState(
+      independent && location.search === '?auth=failed' ? 'Sign in' : '',
+    ),
     [mobile, drawer] = useState(false),
     [narrow, collapse] = useState(false),
     [term, search] = useState(''),
@@ -420,7 +431,9 @@ function App() {
             <button className="link" onClick={() => modal(accountDialog)}>
               Sign in
             </button>{' '}
-            for AI questions and online reports.
+            {independent
+              ? 'to save private reports.'
+              : 'for AI questions and online reports.'}
           </span>
         </div>
       )}
@@ -534,7 +547,11 @@ function App() {
           {hosted && (
             <button onClick={() => modal(accountDialog)}>
               <ShieldCheck />
-              {guest ? 'Sign in with ChatGPT' : 'Account & sign out'}
+              {guest
+                ? independent
+                  ? 'Sign in'
+                  : 'Sign in with ChatGPT'
+                : 'Account & sign out'}
             </button>
           )}
           <div className="profile">
@@ -849,7 +866,10 @@ function App() {
             <X />
           </button>
         </div>
-        {dialog === 'Sign in' ? (
+        {(dialog === 'Sign in' || dialog === 'Create account') &&
+        independent ? (
+          <CloudAuth title={modal} close={() => modal('')} />
+        ) : dialog === 'Sign in' ? (
           <section className="account-info">
             <p>
               Ask questions with Groq and save reports to your account. Nexora
@@ -877,20 +897,30 @@ function App() {
               Signing out returns you to guest mode. You can then sign in with
               another account. Unsaved files will close.
             </p>
-            <a
-              className="primary"
-              href="/signout-with-chatgpt?return_to=%2F"
-              target="_top"
-              onClick={() => setPref('nx.logout', String(Date.now()))}
-            >
-              Sign out
-            </a>
+            {independent ? (
+              <SignOut
+                notify={() => setPref('nx.logout', String(Date.now()))}
+              />
+            ) : (
+              <a
+                className="primary"
+                href="/signout-with-chatgpt?return_to=%2F"
+                target="_top"
+                onClick={() => setPref('nx.logout', String(Date.now()))}
+              >
+                Sign out
+              </a>
+            )}
           </section>
         ) : dialog === 'Settings' ? (
           <>
             {hosted && (
               <button className="attach" onClick={() => modal(accountDialog)}>
-                {guest ? 'Sign in with ChatGPT' : 'Account & sign out'}
+                {guest
+                  ? independent
+                    ? 'Sign in'
+                    : 'Sign in with ChatGPT'
+                  : 'Account & sign out'}
               </button>
             )}
             {hosting.admin && (
@@ -1030,13 +1060,15 @@ identify()
             Try again
           </a>
         </p>
-        <a
-          className="primary"
-          href="/signin-with-chatgpt?return_to=%2F"
-          target="_top"
-        >
-          Sign in with ChatGPT
-        </a>
+        {!independent && (
+          <a
+            className="primary"
+            href="/signin-with-chatgpt?return_to=%2F"
+            target="_top"
+          >
+            Sign in with ChatGPT
+          </a>
+        )}
       </main>,
     ),
   )
