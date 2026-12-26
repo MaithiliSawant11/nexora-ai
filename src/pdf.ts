@@ -266,7 +266,11 @@ export function renderPDF(r: Report, font: string) {
   for (const v of [
     ...r.checks,
     ...r.warnings,
-    'Checks cover extracted text and numeric totals. Review relevance, units and interpretations independently.',
+    ...(r.names.length
+      ? [
+          'Checks cover extracted text and numeric totals. Review relevance, units and interpretations independently.',
+        ]
+      : []),
   ])
     para(v, 10, slate)
   fit(Math.min(220, 50 + 21 * r.trace.length))

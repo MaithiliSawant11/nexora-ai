@@ -1,3 +1,4 @@
+import { scope } from './account'
 import { useEffect, useState, useRef } from 'react'
 import { BookOpen, X, Trash2, Share2 } from 'lucide-react'
 import { localSavePicker, saveLocal } from './device'
@@ -8,7 +9,7 @@ function store<T>(
   action: (s: IDBObjectStore) => IDBRequest<T>,
 ) {
   return new Promise<T>((resolve, reject) => {
-    const open = indexedDB.open('nexora-pdfs', 1)
+    const open = indexedDB.open('nexora-pdfs' + scope, 1)
     open.onupgradeneeded = () =>
       open.result.createObjectStore('files', { keyPath: 'id' })
     open.onerror = open.onblocked = () =>

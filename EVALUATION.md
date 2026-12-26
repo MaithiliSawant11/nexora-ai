@@ -5,7 +5,7 @@
 
 | Suite | Observed | Coverage |
 | --- | --- | --- |
-| npm test | 46 passed | Parsing limits, numeric edge cases, duplicates, grouping, text export, totals, cross-source period matching, graph paths, unrelated questions, task separation and unsupported operations, INR grouping, order decomposition, owner isolation, schema, consent, mobile file handling and PDF saving |
+| npm test | 49 passed | Parsing limits, numeric edge cases, duplicates, grouping, text export, totals, cross-source period matching, graph paths, unrelated questions, task separation and unsupported operations, INR grouping, order decomposition, owner isolation, schema, consent, mobile file handling and PDF saving |
 | python -m pytest -q | 13 passed | Request validation, typed numeric summaries, held-out regression, missing configuration, model opt-in, simulated rate limits, timeouts, bad citations and fallback |
 | npm run build | Passed | TypeScript and browser build |
 | npm run build:api | Passed | TypeScript and server UI |

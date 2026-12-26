@@ -1,14 +1,18 @@
 # Nexora AI
-An evidence workspace by Maithili Sawant · Release 1.4.0 · 26 December 2026
+An evidence workspace by Maithili Sawant · Release 1.4.1 · 26 December 2026
 
 ## Ask your own questions
 
 Upload your own documents, paste text or attach a spreadsheet. The examples are optional. With a table containing Team, Hours, Cost and Status, try “Median hours by team”, “Total cost where hours are above 4”, “How many tickets are open?” or “Correlation between hours and cost”. The local engine matches column names and values, supports one numeric threshold at a time and separates the requested answer from full-table summaries. Check its interpretation of ambiguous terms. It does not run arbitrary code or perform live web searches.
 
+Separate spreadsheet questions with new lines. The app evaluates up to twelve requests independently and explains unsupported operations. English is the default response language. Specify another language in your request to change it.
+
+Use **Account & sign out** in the sidebar to return to the hosted sign-in screen. A different account must have site access. Browser history and saved PDFs use separate storage names per account, with the original private owner retaining the existing local data. These browser copies can be accessed by anyone with control of the browser profile. Use separate profiles on shared devices.
+
 ### One shared AI connection for the hosted edition
 
 1. The signed-in workspace owner opens **Settings → Workspace AI**, enters a dedicated [Groq key](https://console.groq.com/keys), chooses a model and selects **Test and connect**. The server tests a short prompt before storing an encrypted credential. Only the owner can replace or disconnect it. A failed test preserves the previous connection.
-2. Anyone already authorized to access the site can use that connection. Reload after setup, enter a question without files, select the shared model checkbox and press **Ask AI**. A follow-up can include the previous general exchange. General answers are labeled separately from file evidence and need independent verification.
+2. Anyone already authorized to access the site can use that connection. Reload after setup, enter a question without files, press **Ask AI**. A follow-up can include the previous general exchange. General answers are labeled separately from file evidence and need independent verification.
 3. For a file-based draft, opt in for that run to send the question, selected excerpts and calculated facts to Groq. Leave it off for local file analysis. The server limits draft requests to five per user and twenty per workspace each minute. A draft can use two provider attempts. Everyone shares provider limits and any costs billed to the owner.
 4. Deployment requires the DB migrations and a gateway that strips untrusted identity headers and supplies authenticated user IDs and emails. Set the server secrets NEXORA_OWNER_EMAIL and NEXORA_WRAPPING_KEY (32 random bytes encoded as 64 lowercase hex characters). Keep the wrapping key stable across deployments. Alternatively configure GROQ_API_KEY and GROQ_MODEL directly on the server to override in-app management. Never put credentials in source, client variables or browser storage.
 

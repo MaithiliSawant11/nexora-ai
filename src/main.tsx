@@ -1,3 +1,4 @@
+import { identity, scope, email, hosted, identify, session } from './account'
 import { PDFShelf } from './pdfShelf'
 import { deviceFiles, claimShare, startShareTarget } from './device'
 import { CloudList, useHosting, WorkspaceConnection } from './hosted'
@@ -63,7 +64,7 @@ function setPref(key: string, value: string) {
 }
 function getHistory(): Report[] {
   try {
-    return JSON.parse(localStorage.getItem('nx.history') || '[]')
+    return JSON.parse(localStorage.getItem('nx.history' + scope) || '[]')
   } catch {
     return []
   }
@@ -93,7 +94,7 @@ function App() {
     [narrow, collapse] = useState(false),
     [term, search] = useState(''),
     [dark, theme] = useState(pref('nx.dark') === 'yes'),
-    [keep, save] = useState(pref('nx.save') !== 'no'),
+    [keep, save] = useState(pref('nx.save' + scope) !== 'no'),
     [drag, dragging] = useState(false),
     [cloud, allow] = useState(false),
     [loading, load] = useState(false)
@@ -131,6 +132,7 @@ function App() {
   useEffect(() => {
     if (!api) hasModel().then(detect)
   }, [])
+  useEffect(() => allow(false), [files])
   const busy = !!activity || loading || receiving
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
@@ -144,7 +146,7 @@ function App() {
     let next = items.slice(0, 30)
     while (next.length) {
       try {
-        localStorage.setItem('nx.history', JSON.stringify(next))
+        localStorage.setItem('nx.history' + scope, JSON.stringify(next))
         break
       } catch {
         next = next.slice(0, -1)
@@ -158,7 +160,7 @@ function App() {
         return
       }
       try {
-        localStorage.removeItem('nx.history')
+        localStorage.removeItem('nx.history' + scope)
       } catch {
         fail('Device storage is blocked.')
       }
@@ -234,13 +236,15 @@ function App() {
       fail('Enter your follow-up question.')
       return
     }
-    if (!files.length && q.trim() && !cloud) {
+    if (general && !q.trim()) {
+      fail('Enter your question first.')
+      return
+    }
+    if (!files.length && q.trim() && !general) {
       fail(
-        hosting.groq || onDevice
-          ? 'Select the AI option below to send a question without files.'
-          : hosting.admin
-            ? 'Open Settings → Workspace AI to connect Groq once, or attach a file to analyze locally.'
-            : 'AI is not connected. Attach files or paste data for local analysis.',
+        hosting.admin
+          ? 'Open Settings → Workspace AI to connect Groq once, or attach a file to analyze locally.'
+          : 'AI is not connected. Attach files or paste data for local analysis.',
       )
       return
     }
@@ -252,7 +256,7 @@ function App() {
         mode,
         current ? current.query : '',
         (role, t) => progress({ role, t }),
-        cloud,
+        general || cloud,
         hosting.groq,
         current?.names.length === 0 && !files.length
           ? current.summary.slice(0, 800)
@@ -370,29 +374,36 @@ function App() {
               ? 'Receiving files…'
               : loading
                 ? 'Loading example…'
-                : general && cloud
+                : general
                   ? 'Ask AI'
                   : 'Run analysis'}
           </button>
         </div>
       </div>
-      {(api || onDevice || hosting.groq) && (
-        <label className="muted flex gap-2 mt-3">
-          <input
-            type="checkbox"
-            checked={cloud}
-            onChange={(e) => allow(e.target.checked)}
-          />
-          {api
-            ? 'Allow configured LLM providers to receive this question, excerpts and column summaries for a draft.'
-            : hosting.groq
-              ? general
-                ? current?.names.length === 0
-                  ? 'Send my question and the last exchange to the shared Groq model.'
-                  : 'Ask the shared Groq model without files.'
-                : 'Send this question, selected excerpts and calculated findings to the shared Groq model.'
-              : 'Use the installed browser language model for an on-device draft.'}
-        </label>
+      {general ? (
+        <p className="muted mt-3">
+          {hosting.groq
+            ? 'Ask AI sends your question' +
+              (current?.names.length === 0 ? ' and the last exchange' : '') +
+              ' to Groq.'
+            : 'Uses the model on this device.'}
+        </p>
+      ) : (
+        (api || onDevice || hosting.groq) &&
+        files.length > 0 && (
+          <label className="muted flex gap-2 mt-3">
+            <input
+              type="checkbox"
+              checked={cloud}
+              onChange={(e) => allow(e.target.checked)}
+            />
+            {api
+              ? 'Allow configured providers to receive this question, excerpts and summaries.'
+              : hosting.groq
+                ? 'Send this question, selected excerpts and calculated findings to Groq.'
+                : 'Use the installed browser language model.'}
+          </label>
+        )
       )}
       {!api && !hosting.groq && !onDevice && (
         <div className="ai-status">
@@ -497,6 +508,12 @@ function App() {
             <Settings2 />
             Settings
           </button>
+          {hosted && (
+            <button onClick={() => modal('Account')}>
+              <ShieldCheck />
+              Account &amp; sign out
+            </button>
+          )}
           <div className="profile">
             <div>NX</div>
             <section>
@@ -801,8 +818,29 @@ function App() {
             <X />
           </button>
         </div>
-        {dialog === 'Settings' ? (
+        {dialog === 'Account' ? (
+          <section className="account-info">
+            <b>{email || 'Private workspace'}</b>
+            <p>
+              Sign out of Nexora to return to sign-in. Choose another authorized
+              account there. Unsaved files will close.
+            </p>
+            <a
+              className="primary"
+              href="/signout-with-chatgpt?return_to=%2F"
+              target="_top"
+              onClick={() => setPref('nx.logout', String(Date.now()))}
+            >
+              Sign out
+            </a>
+          </section>
+        ) : dialog === 'Settings' ? (
           <>
+            {hosted && (
+              <button className="attach" onClick={() => modal('Account')}>
+                Account &amp; sign out
+              </button>
+            )}
             {hosting.admin && (
               <WorkspaceConnection
                 connected={hosting.groq}
@@ -823,7 +861,7 @@ function App() {
                 checked={keep}
                 onChange={() => {
                   save(!keep)
-                  setPref('nx.save', keep ? 'no' : 'yes')
+                  setPref('nx.save' + scope, keep ? 'no' : 'yes')
                 }}
               />{' '}
               Save future reports on this device
@@ -893,7 +931,7 @@ function App() {
                   ? 'Save online stores a copy of the report with excerpts. Manage these copies under Reports. '
                   : '') +
                 (hosting.groq
-                  ? 'Groq drafts require your permission for each run.'
+                  ? 'Ask AI sends text questions to Groq. File sharing is optional for each run.'
                   : 'No cloud language model is connected.')}
           </span>
         </div>
@@ -901,4 +939,42 @@ function App() {
     </div>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+const root = createRoot(document.getElementById('root')!)
+identify()
+  .then(() => {
+    if (hosted) {
+      window.addEventListener('pageshow', (e) => {
+        if (e.persisted) location.reload()
+      })
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'nx.logout')
+          root.render(
+            <a className="primary" href="/" target="_top">
+              Sign in again
+            </a>,
+          )
+      })
+      window.addEventListener('focus', () => {
+        session()
+          .then((a) => {
+            if (a.id !== identity) location.reload()
+          })
+          .catch(() => {})
+      })
+    }
+    root.render(<App />)
+  })
+  .catch(() =>
+    root.render(
+      <main className="account-info">
+        <h1>Nexora AI</h1>
+        <a
+          className="primary"
+          href="/signin-with-chatgpt?return_to=%2F"
+          target="_top"
+        >
+          Sign in with ChatGPT
+        </a>
+      </main>,
+    ),
+  )

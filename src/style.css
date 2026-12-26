@@ -1690,3 +1690,33 @@ body:has(dialog[open]) {
 .http-download small {
   font-size: 13px;
 }
+.account-info,
+.answer-copy {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.account-info p,
+.answer-copy hr,
+.answer-copy h3,
+.answer-copy pre {
+  margin: 1rem 0;
+}
+.answer-copy pre {
+  overflow: auto;
+  max-width: 100%;
+}
+.answer-copy td,
+.answer-copy th {
+  white-space: pre-line;
+  min-width: 8rem;
+  text-align: left;
+  vertical-align: top;
+  max-width: 32rem;
+}
+.answer-copy table {
+  width: 100%;
+  margin: 1rem 0;
+}
+.answer-copy p {
+  max-width: 70ch;
+}

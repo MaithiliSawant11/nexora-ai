@@ -1,4 +1,5 @@
-import { tableAnswer } from './questions'
+import { answerParts } from './parts'
+import { budgetIssues } from './budget'
 import { businessBrief } from './brief'
 import { extract, connectPeriods } from './synthesis'
 import { StateGraph, Annotation, START, END } from '@langchain/langgraph/web'
@@ -70,6 +71,7 @@ export async function run(
       ],
       checks: [],
       warnings: [
+        ...budgetIssues(summary),
         'General AI answer. No files or live sources were checked. Verify important claims.',
       ],
       actions: [],
@@ -225,7 +227,7 @@ export async function run(
           let summary = '',
             provider = 'Local analysis'
           const resultsByFile = results.map((r, i) =>
-            tableAnswer(tables[i], r, query, prior),
+            answerParts(tables[i], r, query, prior, cloud && remote),
           )
           const answers = resultsByFile.flatMap((a, i) =>
             a && (!a.review || !quotes.length)

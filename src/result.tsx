@@ -1,3 +1,4 @@
+import { Answer } from './Answer'
 import { comparisonSource, display, contribution, methodNote } from './brief'
 import { ExportButton } from './export'
 import { useState } from 'react'
@@ -263,7 +264,9 @@ export function Result({
           <div>
             <b>Review needed</b>
             <p>
-              Check the sources and limitations before relying on this draft.
+              {r.names.length
+                ? 'Check the sources and limitations before relying on this draft.'
+                : 'AI response without live sources. Verify important claims.'}
             </p>
           </div>
           <button onClick={approve}>Mark reviewed</button>
@@ -331,7 +334,7 @@ export function Result({
                     : 'AI answer'
                   : 'Document findings'}
               </h2>
-              <p className="whitespace-pre-line">{r.summary}</p>
+              <Answer text={r.summary} />
               {r.quotes.length > 0 && (
                 <button className="link mt-4" onClick={() => change(1)}>
                   <BookOpen />
@@ -365,10 +368,12 @@ export function Result({
                 {x}
               </p>
             ))}
-            <p>
-              Checks cover extracted text and numeric totals. Review relevance,
-              units and interpretations independently.
-            </p>
+            {!!r.names.length && (
+              <p>
+                Checks cover extracted text and numeric totals. Review
+                relevance, units and interpretations independently.
+              </p>
+            )}
             {r.approved && <b>Marked reviewed</b>}
           </section>
         </>

@@ -3,6 +3,10 @@ import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   define: {
+    SITE_PREVIEW: JSON.stringify(
+      process.env.SITES_MANAGED_LINUX_CONTAINER === '1' &&
+        process.env.NODE_ENV !== 'production',
+    ),
     SAMPLE_CSV: JSON.stringify(
       readFileSync('public/samples/Monthly sales.csv', 'utf8'),
     ),

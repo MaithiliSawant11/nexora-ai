@@ -274,3 +274,41 @@ test('a signed-in form gets an attachment with no database save and rejects fore
   assert.equal(await (await response.blob()).slice(0, 5).text(), '%PDF-')
   assert.deepEqual(await (await handle(req('reports', 'owner'), e)).json(), [])
 })
+import { budgetIssues } from '../src/budget'
+test('multipart spreadsheet questions keep measures separate', async () => {
+  const r = await ask(
+    'Analyze employee performance and attrition across departments.\nFollow-ups:\n- Which department has the highest attrition rate?\n- Calculate the total number of employees.\n- Find the median salary across departments.\n- Which departments have performance above 80?\n- Is there a correlation between salary and performance?\n- Recommend three employee retention strategies.',
+    'Department,Employees,Salary,Performance,Attrition\nIT,50,60000,85,5\nHR,15,40000,78,2\nMarketing,30,45000,90,8\nFinance,20,55000,88,3\nOperations,40,35000,72,12',
+  )
+  for (const word of [
+    'Operations 30%',
+    '155',
+    '45,000',
+    'Marketing',
+    'Finance',
+    'Pearson correlation',
+    'recommendations',
+  ])
+    assert.ok(r.answer?.includes(word), r.answer)
+})
+test('itemized budget mismatch is flagged', () =>
+  assert.match(
+    budgetIssues(
+      '|Item|Cost|\n|---|---|\n|A|10,000|\n|B|6,000|\n|Total|20,000|',
+    )[0],
+    /16,000/,
+  ))
+test('English prompt retries unexpected Hindi once', async () => {
+  const e = { ...env(), GROQ_API_KEY: 'mock-api', GROQ_MODEL: 'mock' }
+  let calls = 0
+  const res = await handle(
+    req('draft', 'guest', 'POST', general),
+    e,
+    async () =>
+      ++calls === 1
+        ? Response.json({ choices: [{ message: { content: 'वर्तमान लाभ' } }] })
+        : mock(),
+  )
+  assert.equal(calls, 2)
+  assert.equal(res.status, 200)
+})
